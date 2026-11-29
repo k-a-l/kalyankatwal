@@ -594,7 +594,12 @@ function initNav() {
    6. SCROLL MOTION
    ========================================================= */
 function initScrollMotion() {
-  if (!STATE.hasGSAP || STATE.reduced) { countAllStatic(); return; }
+  if (!STATE.hasGSAP) return;
+  if (STATE.reduced) {
+    // Reduced motion: gentle opacity fades only — no movement, parallax or scrubbing
+    window.ScrollTrigger.batch(".fade-up", { start: "top 92%", onEnter: els => gsap.to(els, { opacity: 1, duration: .8, stagger: .05 }) });
+    return;
+  }
   const ST = window.ScrollTrigger;
 
   // Hero title word starting state (revealed by heroIntro)
@@ -669,7 +674,6 @@ function initScrollMotion() {
   window.addEventListener("load", () => ST.refresh());
 }
 
-function countAllStatic() { /* values are already rendered as final numbers */ }
 
 /* =========================================================
    7. SERVICES PREVIEW · STACK UNIVERSE · CASE DIALOG
@@ -1025,7 +1029,7 @@ async function initHero3D() {
   const frame = () => {
     raf = requestAnimationFrame(frame);
     const t = clock.getElapsedTime();
-    const speed = STATE.reduced ? 0.15 : 1;
+    const speed = STATE.reduced ? 0.4 : 1;
     uniforms.uTime.value = t * speed;
     uniforms.uAmp.value = intro.amp * (1 + scrollP * 0.8);
 

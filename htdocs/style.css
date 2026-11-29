@@ -620,7 +620,7 @@ em { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; scroll-behavior: auto !important; }
   .grain { display: none; }
-  .js .reveal-lines .line > span, .js .fade-up { transform: none !important; opacity: 1 !important; }
+  .js .reveal-lines .line > span, .js .fade-up { transform: none !important; }
   .playground { height: auto; }
   .playground__sticky { position: relative; height: 90vh; }
 }
