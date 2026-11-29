@@ -1,0 +1,47 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "htdocs/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Validate & upload via FTP
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://kalyankatwal.com.np
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate site
+        run: |
+          test -f htdocs/index.html
+          node --check htdocs/script.js
+          echo "Site files OK"
+
+      - name: Deploy over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftpupload.net
+          username: if0_36586694
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./htdocs/
+          server-dir: /kalyankatwal.com.np/htdocs/
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            README.md
