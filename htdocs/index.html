@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kalyan Katwal — Software Engineer &amp; Creative Developer</title>
+  <meta name="description" content="Kalyan Katwal is a software engineer from Nepal building scalable backend systems with Java and Spring Boot, full-stack products, and immersive interactive web experiences.">
+  <meta name="author" content="Kalyan Katwal">
+  <meta name="theme-color" content="#07080a">
+  <link rel="canonical" href="https://kalyankatwal.com.np/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kalyankatwal.com.np/">
+  <meta property="og:title" content="Kalyan Katwal — Software Engineer &amp; Creative Developer">
+  <meta property="og:description" content="Scalable systems, thoughtful products and immersive digital experiences. Java · Spring Boot · PostgreSQL · AWS · Three.js">
+  <meta property="og:image" content="https://kalyankatwal.com.np/assets/brand/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kalyan Katwal — Software Engineer &amp; Creative Developer">
+  <meta name="twitter:description" content="Scalable systems, thoughtful products and immersive digital experiences.">
+  <meta name="twitter:image" content="https://kalyankatwal.com.np/assets/brand/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Person","name":"Kalyan Katwal","url":"https://kalyankatwal.com.np","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Kathmandu","addressCountry":"NP"},"sameAs":["https://github.com/k-a-l","https://www.linkedin.com/in/kalyan-katwal-a6272526a/"],"knowsAbout":["Java","Spring Boot","PostgreSQL","AWS","REST APIs","Three.js"]}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ============ LOADER ============ -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <svg class="loader__mark" viewBox="0 0 64 64" fill="none">
+        <path d="M17 15v34M31 15L17 32l14 17M31 15v34M47 15L31 32l16 17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="loader__meta">
+        <span>Kalyan Katwal</span>
+        <span class="loader__count"><span data-loader-count>000</span></span>
+      </div>
+      <div class="loader__bar"><span></span></div>
+    </div>
+    <div class="loader__curtain"></div>
+  </div>
+
+  <!-- ============ CURSOR ============ -->
+  <div class="cursor" aria-hidden="true">
+    <div class="cursor__dot"></div>
+    <div class="cursor__ring"><span class="cursor__label"></span></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" data-nav>
+    <a href="#home" class="nav__logo" aria-label="Kalyan Katwal — home">
+      <img src="assets/brand/logo-mark.svg" alt="" width="36" height="36">
+      <span>KK<em>.</em></span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <span class="nav__indicator" aria-hidden="true"></span>
+      <a href="#home" data-link="home">Home</a>
+      <a href="#about" data-link="about">About</a>
+      <a href="#experience" data-link="experience">Experience</a>
+      <a href="#projects" data-link="projects">Projects</a>
+      <a href="#stack" data-link="stack">Stack</a>
+      <a href="#contact" data-link="contact">Contact</a>
+    </nav>
+    <div class="nav__status"><span class="pulse"></span><span data-cfg="availability">Available for opportunities</span></div>
+    <button class="nav__toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <div class="menu" id="mobile-menu" aria-hidden="true">
+    <nav class="menu__links" aria-label="Mobile">
+      <a href="#home"><i>01</i>Home</a>
+      <a href="#about"><i>02</i>About</a>
+      <a href="#experience"><i>03</i>Experience</a>
+      <a href="#projects"><i>04</i>Projects</a>
+      <a href="#stack"><i>05</i>Stack</a>
+      <a href="#contact"><i>06</i>Contact</a>
+    </nav>
+    <div class="menu__foot">
+      <span><span class="pulse"></span> Available for opportunities</span>
+      <a data-cfg-href="email" href="mailto:kalyankatwal2@gmail.com" data-cfg="email">kalyankatwal2@gmail.com</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="home" data-section="home">
+      <canvas class="hero__canvas" aria-hidden="true"></canvas>
+      <div class="hero__fallback" aria-hidden="true"><div class="orb"></div><div class="orb orb--2"></div></div>
+      <div class="hero__light" aria-hidden="true"></div>
+
+      <div class="hero__inner">
+        <div class="hero__eyebrow">
+          <span class="mono">(Portfolio — <span data-year></span>)</span>
+          <span class="mono">Software Engineer / Creative Developer</span>
+        </div>
+
+        <h1 class="hero__title" aria-label="Building beyond the ordinary.">
+          <span class="line"><span class="word">Building</span></span>
+          <span class="line line--indent"><span class="word"><em>beyond</em></span></span>
+          <span class="line"><span class="word">the ordinary<span class="dot">.</span></span></span>
+        </h1>
+
+        <div class="hero__bottom">
+          <p class="hero__lede">I'm Kalyan — a software engineer passionate about building scalable systems, thoughtful products, and immersive digital experiences.</p>
+          <div class="hero__ctas">
+            <a href="#projects" class="btn btn--solid magnetic" data-cursor="Explore"><span class="btn__text">Explore my work</span><i data-lucide="arrow-down-right"></i></a>
+            <a href="#contact" class="btn btn--ghost magnetic"><span class="btn__text">Let's connect</span><i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </div>
+
+        <div class="hero__meta">
+          <div><span class="mono dim">Based in</span><span data-cfg="location">Kathmandu, Nepal</span></div>
+          <div><span class="mono dim">Focus</span><span>Backend · Full-stack · 3D web</span></div>
+          <div class="hero__time"><span class="mono dim">Local time</span><span data-clock>--:--</span></div>
+        </div>
+      </div>
+
+      <a href="#about" class="scroll-cue" aria-label="Scroll to about">
+        <span class="mono">Scroll</span>
+        <span class="scroll-cue__track"><span></span></span>
+      </a>
+    </section>
+
+    <!-- ============ MARQUEE ============ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" data-marquee>
+        <span>Java</span><i>✦</i><span>Spring Boot</span><i>✦</i><span>PostgreSQL</span><i>✦</i><span>REST APIs</span><i>✦</i><span>AWS</span><i>✦</i><span>Docker</span><i>✦</i><span>Three.js</span><i>✦</i><span>GSAP</span><i>✦</i><span>Flutter</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="about section" id="about" data-section="about">
+      <div class="section__label"><span class="mono">01</span><span class="mono">About</span></div>
+
+      <h2 class="display reveal-lines">
+        <span class="line"><span>Engineering with</span></span>
+        <span class="line"><span><em>purpose.</em> Building</span></span>
+        <span class="line"><span>with curiosity.</span></span>
+      </h2>
+
+      <div class="about__grid">
+        <figure class="about__portrait tilt" data-tilt>
+          <div class="about__portrait-inner">
+            <img src="assets/images/portrait.webp" alt="Portrait of Kalyan Katwal" width="1109" height="1284" loading="lazy" data-cfg-src="portrait">
+            <div class="about__scan" aria-hidden="true"></div>
+          </div>
+          <figcaption class="mono"><span>KK — Kathmandu</span><span>27.7172° N, 85.3240° E</span></figcaption>
+          <div class="about__ring" aria-hidden="true"></div>
+        </figure>
+
+        <div class="about__copy">
+          <p class="about__big fade-up">I design and build the parts of software people rarely see but always feel — the APIs, data models and pipelines that keep products fast, correct and calm under load.</p>
+          <p class="fade-up">My day-to-day is backend-heavy: Java and Spring Boot services, PostgreSQL schemas, scheduled data jobs and cloud deployments on AWS. I also work across the stack, shipping the interfaces that sit on top of those systems.</p>
+          <p class="fade-up">Before and alongside industry work, I spent nearly three years teaching — Core Java, data structures and algorithms, and Spring Boot — to more than a hundred students. Teaching made me a clearer engineer: if I can't explain a design simply, it usually isn't simple enough yet.</p>
+          <p class="fade-up">Lately I'm exploring where engineering meets craft: interactive 3D, motion and AI-assisted tooling. This site is part of that practice.</p>
+
+          <div class="stats" data-stats></div>
+
+          <div class="about__pills fade-up">
+            <span>BCA — Tribhuvan University</span>
+            <span>Backend-focused</span>
+            <span>Teacher at heart</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="services section" id="services" data-section="about">
+      <div class="section__label"><span class="mono">02</span><span class="mono">What I do</span></div>
+      <h2 class="display display--sm reveal-lines">
+        <span class="line"><span>Capabilities,</span></span>
+        <span class="line"><span><em>end to end.</em></span></span>
+      </h2>
+      <ul class="services__list" data-services></ul>
+      <div class="services__preview" aria-hidden="true"><div class="services__preview-inner"></div></div>
+    </section>
+
+    <!-- ============ EXPERIENCE ============ -->
+    <section class="experience section" id="experience" data-section="experience">
+      <div class="section__label"><span class="mono">03</span><span class="mono">Experience</span></div>
+      <div class="experience__head">
+        <h2 class="display reveal-lines">
+          <span class="line"><span>The engineering</span></span>
+          <span class="line"><span><em>journey.</em></span></span>
+        </h2>
+        <p class="experience__intro fade-up">From the classroom to production systems — a path shaped by backend engineering, full-stack delivery and a habit of explaining things clearly.</p>
+      </div>
+      <div class="timeline">
+        <div class="timeline__rail" aria-hidden="true"><span class="timeline__progress"></span></div>
+        <ol class="timeline__list" data-experience></ol>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS ============ -->
+    <section class="projects section" id="projects" data-section="projects">
+      <div class="section__label"><span class="mono">04</span><span class="mono">Selected work</span></div>
+      <div class="projects__head">
+        <h2 class="display reveal-lines">
+          <span class="line"><span>Things I've</span></span>
+          <span class="line"><span><em>been building.</em></span></span>
+        </h2>
+        <p class="fade-up mono dim projects__count"><span data-project-count>04</span> featured · <a href="https://github.com/k-a-l" target="_blank" rel="noopener" data-cfg-href="github">more on GitHub ↗</a></p>
+      </div>
+      <div class="projects__list" data-projects></div>
+
+      <div class="archive">
+        <div class="archive__head">
+          <h3 class="mono">Archive / Open source</h3>
+          <span class="mono dim">Public repositories</span>
+        </div>
+        <ul class="archive__list" data-archive></ul>
+      </div>
+    </section>
+
+    <!-- ============ STACK ============ -->
+    <section class="stack section" id="stack" data-section="stack">
+      <div class="section__label"><span class="mono">05</span><span class="mono">Stack</span></div>
+      <div class="stack__head">
+        <h2 class="display reveal-lines">
+          <span class="line"><span>A universe of</span></span>
+          <span class="line"><span><em>tools.</em></span></span>
+        </h2>
+        <p class="fade-up stack__intro">Hover a planet — or pick an orbit — to see how each tool fits into the way I work.</p>
+      </div>
+
+      <div class="universe">
+        <div class="universe__filters" role="tablist" aria-label="Technology categories" data-universe-filters></div>
+        <div class="universe__stage" data-universe>
+          <div class="universe__core"><img src="assets/brand/logo-mark.svg" alt="" width="64" height="64"></div>
+        </div>
+        <aside class="universe__detail" aria-live="polite">
+          <span class="mono dim" data-detail-cat>Select a technology</span>
+          <h3 data-detail-name>Orbiting stack</h3>
+          <p data-detail-desc>Every tool on this map is one I've used to ship real work. Hover or tap to inspect.</p>
+        </aside>
+        <div class="universe__grid" data-universe-grid></div>
+      </div>
+    </section>
+
+    <!-- ============ PLAYGROUND ============ -->
+    <section class="playground" id="playground" data-section="stack">
+      <div class="playground__sticky">
+        <canvas class="playground__canvas" aria-hidden="true"></canvas>
+        <div class="playground__ui">
+          <div class="section__label"><span class="mono">06</span><span class="mono">Playground</span></div>
+          <div class="playground__word" aria-live="polite">
+            <span class="mono dim" data-pg-index>01 / 05</span>
+            <h2 data-pg-word>Systems</h2>
+            <p data-pg-caption>One idea, many structures.</p>
+          </div>
+          <div class="playground__hint mono">
+            <span>Scroll to transform</span><span>·</span><span>Move to disturb</span><span>·</span><button type="button" class="pg-next" data-pg-next>Next form →</button>
+          </div>
+          <div class="playground__progress"><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="contact section" id="contact" data-section="contact">
+      <div class="contact__glow" aria-hidden="true"></div>
+      <div class="section__label"><span class="mono">07</span><span class="mono">Contact</span></div>
+      <h2 class="contact__title reveal-lines">
+        <span class="line"><span>Have an idea?</span></span>
+        <span class="line"><span><em>Let's build</em></span></span>
+        <span class="line"><span>something real.</span></span>
+      </h2>
+      <div class="contact__grid">
+        <p class="contact__lede fade-up">Have a product to build, a technical challenge to solve, or an interesting opportunity? Let's talk.</p>
+        <div class="contact__actions fade-up">
+          <a class="contact__email magnetic" href="mailto:kalyankatwal2@gmail.com" data-cfg-href="email" data-cursor="Write">
+            <span data-cfg="email">kalyankatwal2@gmail.com</span><i data-lucide="arrow-up-right"></i>
+          </a>
+          <div class="contact__buttons">
+            <a class="btn btn--solid magnetic" href="mailto:kalyankatwal2@gmail.com" data-cfg-href="email"><span class="btn__text">Start a conversation</span><i data-lucide="send"></i></a>
+            <a class="btn btn--ghost magnetic" data-resume href="#"><span class="btn__text">Resume</span><i data-lucide="file-down"></i></a>
+          </div>
+        </div>
+        <ul class="contact__socials fade-up" data-socials></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="footer__big" aria-hidden="true"><span>Kalyan</span><span>Katwal</span></div>
+    <div class="footer__row">
+      <a href="#home" class="footer__logo" aria-label="Back to top"><img src="assets/brand/logo-mark.svg" alt="" width="40" height="40"></a>
+      <span class="mono">© <span data-year></span> Kalyan Katwal</span>
+      <span class="mono" data-cfg="location">Kathmandu, Nepal</span>
+      <span class="mono"><span class="pulse"></span> <span data-cfg="availability">Available for opportunities</span></span>
+      <a href="#home" class="footer__top magnetic mono" data-totop>Back to top <i data-lucide="arrow-up"></i></a>
+    </div>
+  </footer>
+
+  <!-- Project detail dialog -->
+  <dialog class="case" data-case aria-labelledby="case-title">
+    <div class="case__inner">
+      <button class="case__close" data-case-close aria-label="Close project details"><i data-lucide="x"></i></button>
+      <div class="case__media"><img alt="" data-case-img></div>
+      <div class="case__body">
+        <span class="mono dim" data-case-cat></span>
+        <h3 id="case-title" data-case-title></h3>
+        <p data-case-desc></p>
+        <div class="case__cols">
+          <div><h4 class="mono">Highlights</h4><ul data-case-features></ul></div>
+          <div><h4 class="mono">Stack</h4><div class="tags" data-case-stack></div></div>
+        </div>
+        <p class="case__note mono dim" data-case-note></p>
+        <div class="case__links" data-case-links></div>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript><style>.loader{display:none}.reveal-lines .line>span,.fade-up{transform:none!important;opacity:1!important}</style></noscript>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
