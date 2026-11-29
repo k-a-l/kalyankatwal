@@ -29,6 +29,11 @@ jobs:
           node --check htdocs/script.js
           echo "Site files OK"
 
+      - name: Stamp asset versions (cache busting)
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html
+          grep -o 'script.js?v=[a-z0-9]*' htdocs/index.html
+
       - name: Deploy over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
