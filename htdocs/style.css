@@ -476,6 +476,9 @@ em { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-s
 .universe__detail h3 { font-size: 34px; letter-spacing: -0.04em; line-height: 1; }
 .universe__detail p { color: var(--muted); font-size: 15px; }
 .universe__grid { display: none; }
+.planet.is-hidden, .universe__ring[hidden] { display: none; }
+.service__art { display: none; }
+.btn:active, .link-pill:active, .planet:active, .universe__filters button:active { transform: scale(.96); }
 
 /* =========================================================
    PLAYGROUND
@@ -574,9 +577,17 @@ em { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-s
   .tl-item__body { padding-left: 0; }
   .archive__item a { grid-template-columns: 36px 1fr; gap: 6px 16px; }
   .archive__desc, .archive__stack { grid-column: 2; }
-  .universe__stage { display: none; }
-  .universe__detail { display: none; }
-  .universe__grid { display: grid; gap: 28px; }
+  .universe__stage { height: 400px; border-radius: 22px; }
+  .universe__core { width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+  .universe__core img { width: 38px; height: 38px; }
+  .universe__filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
+  .universe__filters::-webkit-scrollbar { display: none; }
+  .universe__filters button { flex: none; }
+  .universe__detail { padding: 22px; min-height: 150px; }
+  .universe__detail h3 { font-size: 28px; }
+  .planet { font-size: 13px; padding: 9px 13px; }
+  .universe__grid { display: none; }
+  .service__art { display: block; position: relative; grid-column: 2 / -1; height: 150px; margin-top: 6px; }
   .u-group h3 { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
   .u-group h3 i { width: 8px; height: 8px; border-radius: 50%; }
   .u-group ul { display: grid; gap: 8px; }
@@ -589,7 +600,8 @@ em { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-s
   .footer__big { flex-direction: column; gap: 0; }
 }
 @media (max-width: 560px) {
-  .hero__inner { padding-top: 100px; padding-bottom: 32px; gap: 22px; }
+  .hero__inner { padding-top: 100px; padding-bottom: 32px; gap: 22px; grid-template-rows: auto minmax(30svh, 1fr) auto auto auto; }
+  .hero__title { align-self: end; margin-top: 0; }
   .hero__eyebrow .mono:last-child { display: none; }
   .hero__title { font-size: clamp(50px, 15.5vw, 90px); }
   .hero__ctas { width: 100%; }

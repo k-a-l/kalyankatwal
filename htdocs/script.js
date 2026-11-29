@@ -226,12 +226,48 @@ function webglAvailable() {
   } catch { return false; }
 }
 const HAS_WEBGL = webglAvailable();
+const LOW_POWER = (navigator.hardwareConcurrency || 8) <= 3 || (navigator.deviceMemory || 8) <= 2;
 document.documentElement.classList.add("js");
 if (!HAS_WEBGL) document.documentElement.classList.add("no-webgl");
 
 function on(target, type, fn, opts) {
   target.addEventListener(type, fn, opts);
   STATE.cleanups.push(() => target.removeEventListener(type, fn, opts));
+}
+
+// Touch devices: device tilt (where allowed) + finger position drive the same "mouse" values.
+STATE.touch = { nx: 0, ny: 0, active: 0, gx: 0, gy: 0, hasGyro: false };
+if (!mqFine.matches) {
+  const onTouch = e => {
+    const t = e.touches?.[0]; if (!t) return;
+    STATE.touch.nx = (t.clientX / window.innerWidth) * 2 - 1;
+    STATE.touch.ny = -((t.clientY / window.innerHeight) * 2 - 1);
+    STATE.touch.active = performance.now();
+    STATE.mouse.x = t.clientX; STATE.mouse.y = t.clientY;
+  };
+  window.addEventListener("touchstart", onTouch, { passive: true });
+  window.addEventListener("touchmove", onTouch, { passive: true });
+  const onOrient = e => {
+    if (e.gamma == null) return;
+    STATE.touch.hasGyro = true;
+    STATE.touch.gx = clamp(e.gamma / 30, -1, 1);
+    STATE.touch.gy = clamp((e.beta - 45) / 30, -1, 1);
+  };
+  const DOE = window.DeviceOrientationEvent;
+  if (DOE && typeof DOE.requestPermission === "function") {
+    // iOS: ask once, on the first tap anywhere
+    window.addEventListener("touchend", () => { DOE.requestPermission().then(r => r === "granted" && window.addEventListener("deviceorientation", onOrient)).catch(() => {}); }, { once: true });
+  } else if (DOE) window.addEventListener("deviceorientation", onOrient);
+}
+/** Normalised pointer for 3D scenes: real mouse on desktop; tilt / finger / gentle sway on touch. */
+function pointer(t) {
+  if (STATE.fine) return STATE.mouse;
+  const T = STATE.touch, recent = performance.now() - T.active < 1600;
+  const sx = Math.sin(t * .35) * .35, sy = Math.cos(t * .28) * .25;
+  return {
+    nx: recent ? T.nx : T.hasGyro ? T.gx * .9 + sx * .3 : sx,
+    ny: recent ? T.ny : T.hasGyro ? -T.gy * .7 + sy * .3 : sy,
+  };
 }
 
 on(window, "pointermove", e => {
@@ -297,6 +333,7 @@ function renderServices() {
         <h3 class="service__title">${esc(s.title)}</h3>
         <div><p class="service__desc">${esc(s.desc)}</p><div class="service__tags">${s.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div></div>
         <span class="service__arrow" aria-hidden="true"><i data-lucide="arrow-right"></i></span>
+        <span class="service__art svc-art" aria-hidden="true">${SVC_ART[s.art] || ""}</span>
       </div>
     </li>`).join("");
 }
@@ -598,6 +635,16 @@ function initScrollMotion() {
     gsap.from($$(".project__info > *", p), { y: 40, opacity: 0, duration: 1.1, ease: "expo.out", stagger: .07, scrollTrigger: { trigger: p, start: "top 70%" } });
   });
 
+  // Touch devices: no hover, so frames tilt in 3D with scroll instead
+  if (!STATE.fine) {
+    $$(".project__frame, .about__portrait-inner").forEach(el => {
+      gsap.fromTo(el, { rotationX: 14, rotationY: -6, transformPerspective: 900, transformOrigin: "50% 100%" },
+        { rotationX: -6, rotationY: 4, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: .6 } });
+    });
+    $$(".service").forEach(el => gsap.from($(".service__art", el), { scale: .6, rotate: -12, opacity: 0, duration: 1.2, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 85%" } }));
+    $$(".tl-item").forEach(item => gsap.from(item, { x: -24, duration: 1, ease: "expo.out", scrollTrigger: { trigger: item, start: "top 85%" } }));
+  }
+
   // Footer giant name
   gsap.from(".footer__big span", { yPercent: 70, opacity: 0, duration: 1.6, ease: "expo.out", stagger: .12, scrollTrigger: { trigger: ".footer", start: "top 85%" } });
   gsap.from(".contact__glow", { scale: .4, opacity: 0, ease: "none", scrollTrigger: { trigger: ".contact", start: "top bottom", end: "center center", scrub: true } });
@@ -607,10 +654,11 @@ function initScrollMotion() {
   if (track) {
     track.innerHTML += track.innerHTML; // duplicate for seamless loop
     const loop = gsap.to(track, { xPercent: -50, duration: 40, ease: "none", repeat: -1 });
-    let skew = 0, dir = 1;
+    let skew = 0, dir = 1, lastY = window.scrollY;
     const marquee = track.parentElement;
     gsap.ticker.add(() => {
-      const v = STATE.lenis ? STATE.lenis.velocity : 0;
+      const y = window.scrollY, raw = y - lastY; lastY = y;
+      const v = STATE.lenis && Math.abs(STATE.lenis.velocity) > .01 ? STATE.lenis.velocity : raw * .6;
       if (Math.abs(v) > .5) dir = Math.sign(v);
       loop.timeScale(lerp(loop.timeScale(), dir * (1 + Math.min(Math.abs(v) * .3, 8)), .08));
       skew = lerp(skew, clamp(v * -.35, -10, 10), .1);
@@ -655,6 +703,7 @@ function initUniverse() {
     cats.map((c, i) => `<button role="tab" aria-selected="false" data-cat="${i}"><i style="background:${c.color}"></i>${esc(c.category)}</button>`).join("");
 
   const TILT = Math.cos((62 * Math.PI) / 180);
+  const compact = () => stage.clientWidth < 620; // phones: show one category's orbit at a time
   const rings = [], planets = [];
   cats.forEach((c, ci) => {
     const ring = document.createElement("div"); ring.className = "universe__ring"; stage.appendChild(ring); rings.push(ring);
@@ -668,10 +717,12 @@ function initUniverse() {
   });
 
   let W = 0, H = 0, radii = [];
+  let speed = 1, targetSpeed = 1, focus = "all", running = false, raf;
   const measure = () => {
     W = stage.clientWidth; H = stage.clientHeight;
-    const maxR = Math.min(W / 2 - 80, (H / 2 - 40) / TILT);
-    radii = cats.map((_, i) => maxR * (0.42 + i * (0.58 / (cats.length - 1))));
+    const maxR = Math.min(W / 2 - (compact() ? 46 : 80), (H / 2 - 40) / TILT);
+    radii = compact() ? cats.map(() => maxR) : cats.map((_, i) => maxR * (0.42 + i * (0.58 / (cats.length - 1))));
+    applyFocus();
     rings.forEach((r, i) => { r.style.width = r.style.height = `${radii[i] * 2}px`; });
     planets.forEach(p => { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; });
   };
@@ -679,7 +730,6 @@ function initUniverse() {
   on(window, "resize", debounce(measure, 200));
 
   const detail = { cat: $("[data-detail-cat]"), name: $("[data-detail-name]"), desc: $("[data-detail-desc]") };
-  let speed = 1, targetSpeed = 1, focus = "all", running = false, raf;
   const show = p => {
     detail.cat.textContent = p.cat.category; detail.name.textContent = p.data.name; detail.desc.textContent = p.data.desc;
     planets.forEach(q => q.el.classList.toggle("is-active", q === p));
@@ -691,19 +741,42 @@ function initUniverse() {
     p.el.addEventListener("pointerleave", () => { targetSpeed = 1; });
     p.el.addEventListener("blur", () => { targetSpeed = 1; });
   });
-  filters.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    focus = b.dataset.cat;
-    $$("button", filters).forEach(x => x.setAttribute("aria-selected", String(x === b)));
-    planets.forEach(p => p.el.classList.toggle("is-dim", focus !== "all" && String(p.ci) !== focus));
-    rings.forEach((r, i) => r.classList.toggle("is-focus", String(i) === focus));
+  function applyFocus() {
+    const small = compact();
+    if (small && focus === "all") focus = "0";
+    $$("button", filters).forEach(x => { x.setAttribute("aria-selected", String(x.dataset.cat === focus)); if (x.dataset.cat === "all") x.hidden = small; });
+    planets.forEach(p => {
+      const off = focus !== "all" && String(p.ci) !== focus;
+      p.el.classList.toggle("is-dim", off && !small);
+      p.el.classList.toggle("is-hidden", off && small);
+    });
+    rings.forEach((r, i) => { r.classList.toggle("is-focus", String(i) === focus); r.hidden = small && String(i) !== focus; });
+  }
+  const selectCat = cat => {
+    focus = cat; applyFocus();
     if (focus !== "all") { const c = cats[+focus]; detail.cat.textContent = "Orbit"; detail.name.textContent = c.category; detail.desc.textContent = c.items.map(i => i.name).join(" · "); }
-  });
+    if (STATE.hasGSAP && !STATE.reduced) gsap.fromTo(planets.filter(p => String(p.ci) === focus).map(p => p.el), { opacity: 0 }, { opacity: 1, duration: .6, stagger: .06 });
+  };
+  filters.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tourStop(); selectCat(b.dataset.cat); } });
+
+  // Touch: tap a planet to inspect; otherwise slowly tour through the visible ones
+  let tourId = null, tourIdx = 0;
+  const tourStop = () => { clearInterval(tourId); tourId = null; };
+  const tourStart = () => {
+    if (STATE.fine || STATE.reduced || tourId) return;
+    tourId = setInterval(() => {
+      const vis = planets.filter(p => focus === "all" || String(p.ci) === focus);
+      const p = vis[tourIdx++ % vis.length]; if (p) show(p);
+    }, 2600);
+  };
+  planets.forEach(p => p.el.addEventListener("touchstart", () => { tourStop(); show(p); targetSpeed = .15; setTimeout(() => (targetSpeed = 1), 2500); }, { passive: true }));
 
   const step = () => {
     speed = lerp(speed, targetSpeed, .08);
-    const cx = W / 2, cy = H / 2, mx = STATE.fine ? STATE.mouse.nx * 14 : 0, my = STATE.fine ? STATE.mouse.ny * 10 : 0;
+    const pt = pointer(performance.now() / 1000);
+    const cx = W / 2, cy = H / 2, mx = pt.nx * 14, my = pt.ny * 10;
     planets.forEach(p => {
+      if (p.el.classList.contains("is-hidden")) return;
       if (!STATE.reduced) p.angle += 0.0022 * speed * (p.ci % 2 ? -1 : 1) * (1.25 - p.ci * .12);
       const r = radii[p.ci], s = Math.sin(p.angle), c = Math.cos(p.angle);
       const depth = (s + 1) / 2; // 0 back → 1 front
@@ -717,10 +790,10 @@ function initUniverse() {
     raf = requestAnimationFrame(step);
   };
   const io = new IntersectionObserver(([en]) => {
-    if (en.isIntersecting && !running) { running = true; measure(); step(); }
-    else if (!en.isIntersecting && running) { running = false; cancelAnimationFrame(raf); }
+    if (en.isIntersecting && !running) { running = true; measure(); step(); tourStart(); }
+    else if (!en.isIntersecting && running) { running = false; cancelAnimationFrame(raf); tourStop(); }
   });
-  io.observe(stage); STATE.cleanups.push(() => { io.disconnect(); cancelAnimationFrame(raf); });
+  io.observe(stage); STATE.cleanups.push(() => { io.disconnect(); cancelAnimationFrame(raf); tourStop(); });
 }
 
 function initCaseDialog() {
@@ -796,7 +869,7 @@ async function initHero3D() {
   try {
     THREE = await import("three");
     ({ RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js"));
-    if (!STATE.mobile) {
+    if (!LOW_POWER) {
       ({ EffectComposer } = await import("three/addons/postprocessing/EffectComposer.js"));
       ({ RenderPass } = await import("three/addons/postprocessing/RenderPass.js"));
       ({ UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js"));
@@ -914,7 +987,7 @@ async function initHero3D() {
   if (EffectComposer) {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.5, 0.92);
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), STATE.mobile ? 0.45 : 0.38, 0.5, 0.92);
     composer.addPass(bloom); composer.addPass(new OutputPass());
   }
 
@@ -923,12 +996,12 @@ async function initHero3D() {
   const layout = { x: 0, y: 0, s: 1 };
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setSize(w, h, false); composer?.setSize(w, h); bloom?.resolution.set(w, h);
+    renderer.setSize(w, h, false); composer?.setSize(w, h); bloom?.resolution.set(STATE.mobile ? w / 2 : w, STATE.mobile ? h / 2 : h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const aspect = w / h;
     if (aspect > 1.2) { layout.x = 2.9 * Math.min(aspect / 1.6, 1.25); layout.y = 0.35; layout.s = .92; }
-    else if (aspect > .8) { layout.x = 1.2; layout.y = .6; layout.s = .85; }
-    else { layout.x = 0.6; layout.y = 1.85; layout.s = .52; }
+    else if (aspect > .8) { layout.x = 1.4; layout.y = .9; layout.s = .8; }
+    else { layout.x = 0; layout.y = 2.0; layout.s = .52; } // phones: centred above the headline
   };
   resize();
   const onResize = debounce(resize, 120); window.addEventListener("resize", onResize);
@@ -956,7 +1029,7 @@ async function initHero3D() {
     uniforms.uTime.value = t * speed;
     uniforms.uAmp.value = intro.amp * (1 + scrollP * 0.8);
 
-    const m = STATE.fine ? STATE.mouse : { nx: Math.sin(t * .3) * .4, ny: Math.cos(t * .25) * .3 };
+    const m = pointer(t);
     inertia.ry = lerp(inertia.ry, m.nx * 0.55, 0.04); inertia.rx = lerp(inertia.rx, -m.ny * 0.35, 0.04);
     inertia.px = lerp(inertia.px, m.nx * 0.35, 0.05); inertia.py = lerp(inertia.py, m.ny * 0.25, 0.05);
 
@@ -1154,6 +1227,10 @@ async function initPlayground() {
   };
   const onLeave = () => target.set(99, 99, 0);
   section.addEventListener("pointermove", onMove, { passive: true });
+  const onTouchMove = e => { const t = e.touches?.[0]; if (t) onMove(t); };
+  section.addEventListener("touchstart", onTouchMove, { passive: true });
+  section.addEventListener("touchmove", onTouchMove, { passive: true });
+  section.addEventListener("touchend", onLeave, { passive: true });
   section.addEventListener("pointerleave", onLeave);
 
   const clock = new THREE.Clock(); let raf = null, visible = false;
@@ -1163,7 +1240,8 @@ async function initPlayground() {
     const t = clock.getElapsedTime(), sp = STATE.reduced ? .2 : 1;
     uniforms.uTime.value = t * sp;
     uniforms.uMouse.value.lerp(target, .12);
-    rot.y = lerp(rot.y, STATE.mouse.nx * .4, .04); rot.x = lerp(rot.x, -STATE.mouse.ny * .25, .04);
+    const pt = pointer(t);
+    rot.y = lerp(rot.y, pt.nx * .4, .04); rot.x = lerp(rot.x, -pt.ny * .25, .04);
     pts.rotation.y = t * .08 * sp + rot.y + progress * Math.PI * 1.2;
     pts.rotation.x = rot.x + Math.sin(t * .2) * .1 + progress * .6;
     renderer.render(scene, camera);
