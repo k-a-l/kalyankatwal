@@ -26,13 +26,14 @@ jobs:
       - name: Validate site
         run: |
           test -f htdocs/index.html
-          node --check htdocs/script.js
+          for f in $(find htdocs/src -name '*.js'); do cp "$f" /tmp/check.mjs; node --check /tmp/check.mjs || { echo "Syntax error in $f"; exit 1; }; done
+          node --check htdocs/classic/script.js
           echo "Site files OK"
 
       - name: Stamp asset versions (cache busting)
         run: |
-          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html
-          grep -o 'script.js?v=[a-z0-9]*' htdocs/index.html
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html htdocs/classic/index.html
+          grep -o 'main.js?v=[a-z0-9]*' htdocs/index.html
 
       - name: Deploy over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
