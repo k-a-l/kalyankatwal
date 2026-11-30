@@ -1,0 +1,285 @@
+import * as THREE from "three";
+import { SceneManager } from "./SceneManager.js";
+import { RoadSystem } from "./RoadSystem.js";
+import { TerrainSystem, SEASONS } from "./TerrainSystem.js";
+import { EnvironmentSystem } from "./EnvironmentSystem.js";
+import { DayNightSystem } from "./DayNightSystem.js";
+import { WeatherSystem } from "./WeatherSystem.js";
+import { ParticleSystem } from "./ParticleSystem.js";
+import { MotorcycleController } from "./MotorcycleController.js";
+import { CameraController, cameraLabel } from "./CameraController.js";
+import { InteractionManager } from "./InteractionManager.js";
+import { PortfolioManager } from "./PortfolioManager.js";
+import { MapManager } from "./MapManager.js";
+import { AudioManager } from "./AudioManager.js";
+import { AssetManager } from "./AssetManager.js";
+import { ROAD_POINTS, DESTINATIONS, JOURNEY_TIME, MODELS, altitudeOf } from "./config.js";
+import { keyframe, clamp, damp, smoothstep, pad2 } from "./utils/math.js";
+import { noiseTexture, asphaltTextures, gravelTexture } from "./utils/textures.js";
+
+const $ = s => document.querySelector(s);
+
+export class World {
+  constructor(canvas, perf, ui) {
+    this.canvas = canvas; this.perf = perf; this.ui = ui;
+    this.state = "loading"; this.time = 0; this.activeDest = null; this.arrived = null; this.dwell = 0;
+    this.settings = { time: "journey", weather: "auto", season: "monsoon" };
+  }
+
+  async load() {
+    const assets = new AssetManager((p, label) => this.ui.progress(p, label));
+    this.ui.progress(0.01, "Preparing the road");
+    await assets.fonts();
+
+    // --- road & destinations
+    const road = (this.road = new RoadSystem(ROAD_POINTS));
+    road.buildGrid();
+    this.destinations = DESTINATIONS.map(d => ({ ...d, s: road.sOf(d.anchor[0], d.anchor[1]) }));
+    this.destinations[this.destinations.length - 1].s = road.n - 14;
+    this.destinations[0].s = Math.max(this.destinations[0].s, 60);
+    const D = Object.fromEntries(this.destinations.map(d => [d.id, d]));
+    const bridgeA = road.sOf(152, -1085), bridgeB = road.sOf(148, -1318);
+    const tunnel = road.sOf(-95, -2635);
+    road.configure({ villageRange: [D.roots.s - 130, D.roots.s + 130], bridgeRange: [bridgeA, bridgeB], tunnelRange: [tunnel - 45, tunnel + 45], passRange: [D.ascent.s + 200, road.n] });
+    for (const d of this.destinations) { const i3 = Math.floor(d.s) * 3; d.pos = new THREE.Vector3(road.pos[i3], road.pos[i3 + 1], road.pos[i3 + 2]); }
+    this.ui.progress(0.04, "Shaping the mountains");
+
+    // --- renderer & core systems
+    const sm = (this.sm = new SceneManager(this.canvas, this.perf));
+    assets.renderer = sm.renderer;
+    const terrain = (this.terrain = new TerrainSystem(road, { quality: this.perf.presetName }));
+    const noiseTex = noiseTexture();
+    terrain.createMaterial(noiseTex); terrain.initChunks();
+    sm.scene.add(terrain.group);
+    sm.scene.add(terrain.buildBackdrop());
+
+    const asp = asphaltTextures();
+    const roadGroup = road.buildMeshes({ asphalt: asp.map, asphaltRough: asp.rough, gravel: gravelTexture() }, terrain, this.perf.preset);
+    sm.scene.add(roadGroup);
+
+    // pads for buildings cut into the mountainside
+    const site = (s, offset, r, fall) => {
+      const i3 = s * 3, hw = road.width[s] / 2, rx = road.right[i3], rz = road.right[i3 + 2], x = road.pos[i3], z = road.pos[i3 + 2];
+      const side = terrain.heightRaw(x - rx * 30, z - rz * 30) > terrain.heightRaw(x + rx * 30, z + rz * 30) ? -1 : 1;
+      terrain.flats.push({ x: x + rx * side * (hw + offset), z: z + rz * side * (hw + offset), r, y: road.pos[i3 + 1] - 0.4, fall });
+    };
+    site(D.workshop.s, 24, 22, 26);
+    for (const o of [-150, -55, 45, 140]) site(D.ascent.s + o, 7, 5.5, 8);
+    const startS = D.origin.s;
+    const sx = road.pos[startS * 3], sz = road.pos[startS * 3 + 2];
+    await assets.run(terrain.warmup(sx, sz), 0.05, 0.3, "Shaping the mountains");
+
+    this.dayNight = new DayNightSystem(sm, this.perf);
+    this.weather = new WeatherSystem(sm, this.perf);
+
+    this.env = new EnvironmentSystem({ scene: sm.scene, terrain, road, preset: this.perf.preset, noiseTex, destinations: this.destinations });
+    await assets.run(this.env.build(), 0.3, 0.82, "Growing forests & building villages");
+
+    this.particles = new ParticleSystem(sm.scene, this.perf.preset);
+    if (this.env.water) this.particles.addMist(this.env.water.fallBase, this.perf.preset);
+
+    // --- bike, camera, input, UI
+    this.bike = new MotorcycleController(road, sm.scene);
+    this.bike.teleport(startS);
+    const gltf = MODELS.motorcycle ? await assets.optionalModel(MODELS.motorcycle) : null;
+    if (gltf) this.bike.useModel(gltf);
+    this.cam = new CameraController(sm.camera, this.bike, terrain, this.canvas);
+    this.audio = new AudioManager();
+
+    this.map = new MapManager({ terrain, road, destinations: this.destinations, onSelect: id => { this.ui.closeMap(); this.travel(id, { open: true }); } });
+    await assets.run(this.map.build(), 0.82, 0.95, "Drawing the map");
+
+    this.portfolio = new PortfolioManager(this.destinations, {
+      action: a => this.ui.action(a),
+      opened: id => { this.bike.paused = true; this.portfolio.setActiveNav(id); this.map.discover(id); },
+      closed: () => { this.bike.paused = false; if (this.arrived) this.dwell = Math.min(this.dwell, 2.5); },
+    });
+
+    // clickable landmarks: invisible spheres
+    const lmMat = new THREE.MeshBasicMaterial({ visible: false });
+    this.landmarkMeshes = this.env.landmarks.map(lm => { const m = new THREE.Mesh(new THREE.SphereGeometry(lm.radius, 8, 6), lmMat); m.position.copy(lm.pos); m.userData = { interactive: true, kind: "landmark", landmark: lm }; sm.scene.add(m); return m; });
+
+    this.input = new InteractionManager({
+      canvas: this.canvas, camera: sm.camera, bike: this.bike,
+      handlers: {
+        camera: () => this.ui.toast(`Camera · ${cameraLabel(this.cam.cycle())}`),
+        explore: () => this.explore(),
+        map: () => this.ui.toggleMap(),
+        toggleMode: () => this.setMode(this.bike.mode === "guided" ? "manual" : "guided"),
+        escape: () => { if (this.portfolio.openId) this.portfolio.close(); else this.ui.closeAll(); },
+        jump: i => this.travel(this.destinations[i].id, { open: true }),
+        driveInput: () => { if (this.state === "running" && this.bike.mode === "guided" && !this.portfolio.openId) this.setMode("manual"); },
+        isOrbit: () => this.cam.mode === "orbit",
+        select: obj => this.select(obj),
+        hover: obj => {},
+      },
+    });
+    this.input.setTargets([...this.env.interactive, ...this.landmarkMeshes]);
+
+    this.perf.onChange((preset, kind) => this.applyQuality(kind));
+    this.ui.progress(1, "Ready");
+    this.state = "intro";
+    this.cam.update(0.016, 0, { intro: true }); this.cam.snap();
+  }
+
+  /* ---------------- flow ---------------- */
+  start() {
+    this.state = "running";
+    this.setMode("guided");
+    this.cam.setMode("chase"); this.cam.autoDirect(true); this.cam.blend = 0;
+    this.nextStop();
+  }
+
+  setMode(m) {
+    this.bike.setMode(m);
+    document.body.dataset.mode = m;
+    this.cam.autoDirect(m === "guided");
+    if (m === "guided") { this.cam.setMode(this.cam.userMode === "orbit" ? "chase" : this.cam.userMode); this.cam.autoDirect(true); this.nextStop(); }
+    else { this.cam.setCinematic(null); this.portfolio.hideTitle(); this.arrived = null; }
+    this.ui.mode(m);
+  }
+
+  nextStop() {
+    const s = this.bike.s;
+    const next = this.destinations.find(d => d.s > s + 8);
+    this.bike.stopAt = next ? next.s : null;
+    this.arrived = null;
+  }
+
+  arrive(d) {
+    this.arrived = d; this.dwell = this.perf.reduced ? 10 : 9;
+    this.map.discover(d.id); this.portfolio.setActiveNav(d.id);
+    const center = this.landmarkCenter(d);
+    this.cam.setCinematic(d.shot, center, d.id === "ascent" ? this.env.monoliths?.[2]?.normal : null);
+    this.portfolio.showTitle(d, { last: d.id === "summit" });
+    this.audio.tick();
+  }
+
+  landmarkCenter(d) {
+    const e = this.env;
+    if (d.id === "roots") { const v = this.terrain.village; return new THREE.Vector3(v.x, this.terrain.height(v.x, v.y) + 4, v.y); }
+    if (d.id === "ascent" && e.monoliths?.length) return e.monoliths[2].pos.clone();
+    if (d.id === "crossing" && e.bridgeMid) return e.bridgeMid.clone();
+    if (d.id === "workshop" && e.workshop) return e.workshop.holo.position.clone().lerp(this.bike.position, 0.3);
+    if (d.id === "summit" && e.summitCenter) return e.summitCenter.clone();
+    if (d.id === "ascent") return d.pos.clone();
+    return this.bike.position.clone();
+  }
+
+  depart() {
+    this.portfolio.hideTitle(); this.cam.setCinematic(null); this.cam.blend = 0;
+    if (this.arrived?.id === "summit") { this.arrived = null; return; }
+    this.nextStop();
+  }
+
+  explore() {
+    if (this.state !== "running") return;
+    const d = this.arrived || this.nearDest;
+    if (d) this.portfolio.open(d.id);
+  }
+
+  async travel(id, { open = false } = {}) {
+    const d = this.destinations.find(x => x.id === id); if (!d) return;
+    if (this.state === "intro") this.ui.hideIntro(), this.start();
+    await this.ui.veil(true);
+    this.bike.teleport(Math.max(14, d.s - (d.id === "summit" ? 0 : 1)));
+    this.bike.stopAt = d.s; this.weather.current = { ...this.weather.target };
+    { const i3 = Math.floor(d.s) * 3; this.terrain.forceAround(this.road.pos[i3], this.road.pos[i3 + 2]); }
+    this.update(0.016, true); this.cam.snap();
+    this.arrive(d);
+    this.cam.blend = 1; this.cam.update(0.5, this.time);
+    await this.ui.veil(false);
+    if (open) this.portfolio.open(d.id);
+  }
+
+  select(obj) {
+    const u = obj.userData;
+    if (u.kind === "skill") { this.portfolio.showSkill(u.skill); this.audio.tick(); }
+    else if (u.kind === "project") { this.portfolio.openProject(u.index); this.audio.tick(); }
+    else if (u.kind === "landmark") this.portfolio.showLandmark(u.landmark, id => this.travel(id, { open: true }));
+  }
+
+  restart() { this.portfolio.close(); this.travel("origin").then(() => { this.depart(); this.setMode("guided"); }); }
+
+  applyQuality(kind) {
+    if (kind === "dpr") { this.sm.resize(); return; }
+    this.sm.applyQuality(); this.dayNight.configureShadow();
+    this.terrain.setQuality(this.perf.presetName);
+    for (const c of this.terrain.chunks) { for (let l = 0; l < 3; l++) if (c.geos[l] && c.mesh?.geometry !== c.geos[l]) { c.geos[l].dispose(); c.geos[l] = null; } c.lod = -1; c.geos = [null, null, null]; }
+    this.terrain._lastScan = 0;
+  }
+
+  setSeason(name) {
+    this.settings.season = name;
+    this.terrain.setSeason(name); this.env.vegetation.setSeasonTint(SEASONS[name].foliage);
+  }
+
+  /* ---------------- frame ---------------- */
+  update(dt, silent = false) {
+    this.time += dt;
+    const t = this.time, bike = this.bike;
+    this.perf.tick(dt);
+    this.input.update(dt);
+
+    if (this.state === "running") {
+      if (bike.mode === "manual") bike.input = this.portfolio.openId ? { throttle: 0, brake: 1, steer: 0 } : this.input.input();
+      bike.boost = this.input.boost;
+    } else { bike.input = { throttle: 0, brake: 1, steer: 0 }; bike.paused = true; }
+    if (this.state === "running" && !this.portfolio.openId) bike.paused = false;
+    bike.update(dt, t);
+
+    const f = bike.s / this.road.n;
+    // which destination are we near?
+    let near = null;
+    for (const d of this.destinations) if (Math.abs(bike.s - d.s) < 55) near = d;
+    this.nearDest = near;
+    // guided arrivals & departures
+    if (this.state === "running" && bike.mode === "guided") {
+      if (!this.arrived && bike.stopAt != null && Math.abs(bike.s - bike.stopAt) < 2 && Math.abs(bike.v) < 0.8) this.arrive(this.destinations.find(d => d.s === bike.stopAt));
+      if (this.arrived && !this.portfolio.openId) { this.dwell -= dt; if (this.dwell <= 0 && this.arrived.id !== "summit") this.depart(); }
+      if (this.input.boost > 6 && this.arrived && this.arrived.id !== "summit") this.depart();
+    }
+    // prompts in manual mode
+    if (this.state === "running" && bike.mode === "manual" && near && !this.portfolio.openId) {
+      if (this._prompted !== near.id) { this._prompted = near.id; this.portfolio.showPrompt(`Explore ${near.name}`, this.perf.isTouch ? "TAP" : "E"); this.map.discover(near.id); this.portfolio.setActiveNav(near.id); }
+    } else if (this._prompted) { this._prompted = null; this.portfolio.hidePrompt(); }
+    if (near) this.activeDest = near.id;
+
+    // time & weather
+    const hour = this.settings.time === "journey" ? keyframe(JOURNEY_TIME, f) : +this.settings.time;
+    const autoWeather = (near || this.destinations.reduce((a, d) => (Math.abs(d.s - bike.s) < Math.abs(a.s - bike.s) ? d : a))).weather;
+    if (this.settings.weather === "auto") this.weather.setTarget(autoWeather); else this.weather.setOverride(this.settings.weather);
+    const w = this.weather.update(silent ? 10 : dt, t, this.sm.camera.position);
+    const light = this.dayNight.update(hour, w, bike.position, t);
+    bike.setNight(light.night);
+    this.terrain.uniforms.uWet.value = w.wet;
+    this.road.asphaltMat.roughness = 0.92 - w.wet * 0.55; this.road.asphaltMat.color.setScalar(1 - w.wet * 0.35);
+
+    if (!silent) this.terrain.update(this.sm.camera.position, 5);
+    const colors = { sun: this.dayNight.sun.color, sky: this.dayNight.hemi.color, fog: this.sm.scene.fog.color };
+    this.env.update(dt, t, this.sm.camera.position, light, colors, w);
+    this.particles.update(dt, t, this.sm.camera.position, { night: light.night, rain: w.rain, snow: this.settings.season === "winter" || bike.position.y > 330 ? 1 : 0 });
+
+    this.cam.update(dt, t, { intro: this.state === "intro" });
+
+    // HUD (throttled)
+    this._hud = (this._hud || 0) + dt;
+    if (this._hud > 0.12 && !silent) {
+      this._hud = 0;
+      const h24 = ((hour % 24) + 24) % 24;
+      this.ui.hud({
+        speed: Math.round(Math.abs(bike.v) * 3.6), alt: altitudeOf(bike.position.y), time: `${pad2(Math.floor(h24))}:${pad2(Math.floor((h24 % 1) * 60))}`,
+        progress: f, weather: this.settings.weather === "auto" ? autoWeather : this.settings.weather, dest: near, fps: this.perf.fps,
+      });
+      this.map.update(bike, near?.id);
+    }
+    // audio
+    const dRiver = Math.abs(bike.position.z - this.terrain.riverZ(bike.position.x));
+    this.audio.update({
+      speed: bike.v, throttle: bike.mode === "manual" ? bike.input.throttle : clamp(bike.v / 20, 0, 1) * 0.5, altitude: smoothstep(150, 380, bike.position.y),
+      river: 1 - smoothstep(40, 300, dRiver), forest: f > 0.05 && f < 0.75 ? 1 : 0.3, village: near?.id === "roots" ? 1 : 0, night: light.night,
+    });
+  }
+
+  render() { this.sm.render(this.time); }
+}

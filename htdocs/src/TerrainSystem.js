@@ -1,0 +1,312 @@
+import * as THREE from "three";
+import { createNoise2D, fbm, ridged } from "./utils/noise.js";
+import { clamp, lerp, smoothstep } from "./utils/math.js";
+import { FLAG_BRIDGE } from "./RoadSystem.js";
+
+export const WORLD = { minX: -1400, maxX: 1400, minZ: -4200, maxZ: 400, chunk: 400 };
+export const RIVER_BED = 6;
+export const CLOUD_SEA_Y = 300;
+
+/** Seasonal palettes — swapped through uniforms, no regeneration needed. */
+export const SEASONS = {
+  monsoon: { grassA: 0x4f7a2c, grassB: 0x6f9a3a, forest: 0x2f4f26, dry: 0x8a8a52, rock: 0x6b665f, snow: 0xf4f6fa, field1: 0x6f9440, field2: 0x8f9a4e, field3: 0x58803a, gravel: 0x8f8272, snowLine: 470, foliage: 0xffffff },
+  autumn: { grassA: 0x8a8a3f, grassB: 0xa58b47, forest: 0x445a2c, dry: 0xa48655, rock: 0x726a60, snow: 0xf4f6fa, field1: 0xc9a64a, field2: 0xd8b85c, field3: 0x9c8a3a, gravel: 0x96887a, snowLine: 430, foliage: 0xffe2b8 },
+  winter: { grassA: 0x7e8457, grassB: 0x8f8f68, forest: 0x34452e, dry: 0x9c9988, rock: 0x6e6c6a, snow: 0xf7f9fc, field1: 0x9c9670, field2: 0xa9a283, field3: 0x86865e, gravel: 0x9a958d, snowLine: 250, foliage: 0xd7e0d0 },
+};
+
+export class TerrainSystem {
+  constructor(road, { seed = 7, quality = "medium" } = {}) {
+    this.road = road;
+    this.n1 = createNoise2D(seed); this.n2 = createNoise2D(seed + 11); this.n3 = createNoise2D(seed + 23); this.n4 = createNoise2D(seed + 41);
+    this.village = new THREE.Vector2(-80, -640);
+    this.summit = new THREE.Vector2(20, -3030);
+    this.tmp = {};
+    this.flats = []; // { x, z, r, y, fall } building pads cut into the slope
+    this.chunks = [];
+    this.queue = [];
+    this.group = new THREE.Group(); this.group.name = "terrain";
+    this.setQuality(quality);
+  }
+
+  setQuality(q) {
+    this.quality = q;
+    this.lods = q === "high" ? [128, 48, 14] : q === "medium" ? [96, 40, 12] : [56, 24, 10];
+    this.lodDist = q === "high" ? [900, 2100] : q === "medium" ? [750, 1800] : [520, 1400];
+  }
+
+  riverZ(x) { return -1205 + 46 * Math.sin(x / 190 + 0.6) + 18 * Math.sin(x / 63); }
+
+  /** Natural terrain (no road blending). */
+  heightRaw(x, z) {
+    const p = clamp((120 - z) / 3150, 0, 1);
+    const n1 = fbm(this.n1, x / 540, z / 540, 5);
+    const r1 = ridged(this.n2, x / 360 + 3.1, z / 360 - 1.7, 5);
+    const dRoad = this.road.approxDistance(x, z);
+    const valley = smoothstep(30, 620, dRoad);
+    let h = 10 + p * 352;
+    h += n1 * (14 + 36 * p) + (r1 - 0.4) * 22 * (0.4 + p);
+    h += valley * (55 + 360 * p) * (0.5 + 0.55 * r1) + valley * valley * 120 * fbm(this.n3, x / 900, z / 900, 3);
+
+    // the cloud basin north of the pass: lower land the cloud sea can fill
+    const basin = smoothstep(-2900, -3060, z) * (1 - smoothstep(-3600, -3800, z));
+    if (basin > 0) h = lerp(h, 215 + n1 * 50 + r1 * 30, basin * smoothstep(60, 260, Math.hypot(x - this.summit.x, z - this.summit.y)));
+    // summit: drop everything around it below the cloud sea so the peak stands alone
+    const dS = Math.hypot(x - this.summit.x, z - this.summit.y);
+    const clear = (1 - smoothstep(1100, 1900, dS)) * smoothstep(-2480, -2760, z);
+    if (clear > 0) h = lerp(h, Math.min(h, 225 + n1 * 45 + r1 * 30), clear);
+    // great Himalayan range to the north (rises out of the clouds)
+    const north = smoothstep(-3550, -4050, z);
+    if (north > 0) h += north * (380 + 980 * ridged(this.n4, x / 620, z / 620, 6)) * (0.75 + 0.25 * Math.cos(x / 700));
+    h = Math.max(h, 374 - Math.max(0, dS - 34) * 0.95 + n1 * 6);
+
+    // river gorge
+    const dz = Math.abs(z - this.riverZ(x));
+    if (dz < 190) {
+      const g = 1 - smoothstep(18, 150, dz);
+      const bed = RIVER_BED + Math.max(0, dz - 12) * 0.25 + n1 * 2;
+      h = lerp(h, bed, Math.pow(g, 0.55));
+    }
+    // village terraces
+    const dV = Math.hypot(x - this.village.x, z - this.village.y);
+    if (dV < 340) {
+      const m = 1 - smoothstep(130, 290, dV);
+      const flat = lerp(h, 34 + (h - 34) * 0.55, m);
+      const step = 3.1, k = flat / step, f = k - Math.floor(k);
+      const terr = (Math.floor(k) + smoothstep(0.78, 1, f)) * step;
+      h = lerp(flat, terr, m * 0.92);
+    }
+    return h;
+  }
+
+  /** Terrain including road cut-and-fill, used by meshes and object placement. */
+  height(x, z) {
+    let raw = this.heightRaw(x, z);
+    for (const f of this.flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + f.fall) raw = lerp(raw, f.y, 1 - smoothstep(f.r, f.r + f.fall, d)); }
+    if (this.road.approxDistance(x, z) > 70) return raw;
+    const nr = this.road.nearest(x, z, 72, this.tmp); if (!nr) return raw;
+    const i = nr.i, hw = this.road.width[i] / 2;
+    const ry = this.road.surfaceY(i, nr.lateral) - 0.55;
+    if (this.road.flags[i] & FLAG_BRIDGE) return Math.min(raw, ry - 3);
+    const fall = clamp(12 + Math.abs(raw - ry) * 0.85, 12, 50);
+    const t = 1 - smoothstep(hw + 3.4, hw + 3.4 + fall, nr.dist);
+    return lerp(raw, ry, t);
+  }
+
+  /** Per-vertex data: moisture, terrace mask, field id, gravel */
+  dataAt(x, z, h) {
+    const moist = fbm(this.n3, x / 160, z / 160, 3) * 0.5 + 0.5;
+    const dV = Math.hypot(x - this.village.x, z - this.village.y);
+    const terr = (1 - smoothstep(110, 240, dV)) * smoothstep(-0.2, 0.4, this.n2(x / 90, z / 90));
+    const field = (this.n4(Math.floor(x / 26) * 0.37, Math.floor(z / 18) * 0.41) * 0.5 + 0.5);
+    let gravel = 0;
+    if (this.road.approxDistance(x, z) < 20) {
+      const nr = this.road.nearest(x, z, 22, this.tmp);
+      if (nr) { const hw = this.road.width[nr.i] / 2; gravel = (1 - smoothstep(hw + 2, hw + 6, nr.dist)) * 0.85; }
+    }
+    if (h < RIVER_BED + 7) gravel = Math.max(gravel, 1 - smoothstep(RIVER_BED + 2, RIVER_BED + 7, h));
+    return [moist, terr, field, gravel];
+  }
+
+  /* ---------------- material ---------------- */
+  createMaterial(noiseTex) {
+    const u = (this.uniforms = {
+      uNoise: { value: noiseTex },
+      uGrassA: { value: new THREE.Color() }, uGrassB: { value: new THREE.Color() }, uForest: { value: new THREE.Color() },
+      uDry: { value: new THREE.Color() }, uRock: { value: new THREE.Color() }, uSnow: { value: new THREE.Color() },
+      uField1: { value: new THREE.Color() }, uField2: { value: new THREE.Color() }, uField3: { value: new THREE.Color() },
+      uGravel: { value: new THREE.Color() }, uSnowLine: { value: 470 }, uWet: { value: 0 },
+    });
+    this.setSeason("monsoon");
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec4 aData; varying vec4 vData; varying vec3 vTW; varying vec3 vTN;")
+        .replace("#include <fog_vertex>", "#include <fog_vertex>\nvData = aData; vTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vTN = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", `#include <common>
+          uniform sampler2D uNoise; uniform vec3 uGrassA, uGrassB, uForest, uDry, uRock, uSnow, uField1, uField2, uField3, uGravel;
+          uniform float uSnowLine, uWet; varying vec4 vData; varying vec3 vTW; varying vec3 vTN;`)
+        .replace("#include <color_fragment>", `
+          float nA = texture2D(uNoise, vTW.xz * 0.0045).r;
+          float nB = texture2D(uNoise, vTW.xz * 0.041).g;
+          float nC = texture2D(uNoise, vTW.xz * 0.23).b;
+          float slope = 1.0 - clamp(vTN.y, 0.0, 1.0);
+          float h = vTW.y;
+          vec3 col = mix(uGrassA, uGrassB, clamp(vData.x + (nA - 0.5) * 0.6, 0.0, 1.0));
+          col = mix(col, uForest, smoothstep(110.0, 210.0, h + nA * 60.0) * 0.75);
+          col = mix(col, uDry, smoothstep(250.0, 360.0, h + nA * 50.0));
+          // meadow variation: darker hollows, sunlit tops, worn earth patches
+          col *= 0.8 + nB * 0.35;
+          col = mix(col, col * vec3(0.72, 0.8, 0.62), smoothstep(0.55, 0.75, vData.x) * 0.6);
+          col = mix(col, vec3(0.42, 0.34, 0.24), smoothstep(0.62, 0.8, nA * 0.6 + nC * 0.4) * 0.45 * (1.0 - vData.y));
+          // terraced fields around the village
+          float fid = vData.z;
+          vec3 field = fid < 0.33 ? uField1 : (fid < 0.66 ? uField2 : uField3);
+          field *= 0.8 + nB * 0.3 + nC * 0.1;
+          col = mix(col, field, vData.y * 0.85 * (1.0 - smoothstep(0.32, 0.5, slope)));
+          // exposed rock on steep slopes
+          float rockMask = smoothstep(0.34 + nB * 0.12, 0.55 + nB * 0.1, slope);
+          col = mix(col, uRock * (0.75 + nC * 0.5), rockMask);
+          // gravel: road shoulders and riverbeds
+          col = mix(col, uGravel * (0.85 + nC * 0.3), vData.w);
+          // snow
+          float sl = uSnowLine + (nA - 0.5) * 90.0;
+          float snow = smoothstep(sl, sl + 45.0, h) * (1.0 - smoothstep(0.5, 0.78, slope + (nB - 0.5) * 0.2));
+          col = mix(col, uSnow, snow);
+          col *= 0.86 + nC * 0.22 + (nB - 0.5) * 0.12;
+          diffuseColor.rgb *= col;`)
+        .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.55, snow * 0.6);
+          roughnessFactor = mix(roughnessFactor, 0.35, uWet * (1.0 - snow));`);
+    };
+    mat.customProgramCacheKey = () => "kk-terrain";
+    this.material = mat;
+    return mat;
+  }
+
+  setSeason(name) {
+    const s = SEASONS[name] || SEASONS.monsoon, u = this.uniforms; if (!u) return;
+    u.uGrassA.value.setHex(s.grassA); u.uGrassB.value.setHex(s.grassB); u.uForest.value.setHex(s.forest);
+    u.uDry.value.setHex(s.dry); u.uRock.value.setHex(s.rock); u.uSnow.value.setHex(s.snow);
+    u.uField1.value.setHex(s.field1); u.uField2.value.setHex(s.field2); u.uField3.value.setHex(s.field3);
+    u.uGravel.value.setHex(s.gravel); u.uSnowLine.value = s.snowLine;
+    this.season = name;
+  }
+
+  /* ---------------- chunks ---------------- */
+  initChunks() {
+    const { minX, maxX, minZ, maxZ, chunk } = WORLD;
+    const nx = Math.ceil((maxX - minX) / chunk), nz = Math.ceil((maxZ - minZ) / chunk);
+    for (let cz = 0; cz < nz; cz++) for (let cx = 0; cx < nx; cx++) {
+      const x0 = minX + cx * chunk, z0 = minZ + cz * chunk;
+      this.chunks.push({ cx, cz, x0, z0, cxw: x0 + chunk / 2, czw: z0 + chunk / 2, geos: [null, null, null], used: [0, 0, 0], lod: -1, mesh: null, pending: -1 });
+    }
+  }
+
+  buildGeometry(c, seg) {
+    const size = WORLD.chunk, st = size / seg, G = seg + 3;
+    const hs = new Float32Array(G * G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) hs[j * G + i] = this.height(c.x0 + (i - 1) * st, c.z0 + (j - 1) * st);
+    const V = (seg + 1) * (seg + 1), skirtV = 4 * (seg + 1);
+    const pos = new Float32Array((V + skirtV) * 3), nor = new Float32Array((V + skirtV) * 3), dat = new Float32Array((V + skirtV) * 4);
+    const nv = new THREE.Vector3();
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+      const gi = (j + 1) * G + (i + 1), k = j * (seg + 1) + i;
+      const x = c.x0 + i * st, z = c.z0 + j * st, h = hs[gi];
+      pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
+      nv.set(hs[gi - 1] - hs[gi + 1], 2 * st, hs[gi - G] - hs[gi + G]).normalize();
+      nor[k * 3] = nv.x; nor[k * 3 + 1] = nv.y; nor[k * 3 + 2] = nv.z;
+      const d = this.dataAt(x, z, h); dat.set(d, k * 4);
+    }
+    const idx = [];
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const a = j * (seg + 1) + i, b = a + 1, c2 = a + seg + 1, d = c2 + 1;
+      idx.push(a, c2, b, b, c2, d);
+    }
+    // skirts (both windings) to hide LOD cracks
+    let sv = V;
+    const sides = [[], [], [], []];
+    for (let i = 0; i <= seg; i++) { sides[0].push(i); sides[1].push(seg * (seg + 1) + i); sides[2].push(i * (seg + 1)); sides[3].push(i * (seg + 1) + seg); }
+    for (const side of sides) {
+      const start = sv;
+      for (const k of side) { pos.set([pos[k * 3], pos[k * 3 + 1] - 14, pos[k * 3 + 2]], sv * 3); nor.set([nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]], sv * 3); dat.set(dat.subarray(k * 4, k * 4 + 4), sv * 4); sv++; }
+      for (let m = 0; m < side.length - 1; m++) {
+        const a = side[m], b = side[m + 1], la = start + m, lb = start + m + 1;
+        idx.push(a, la, b, b, la, lb, a, b, la, b, lb, la);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    g.setAttribute("aData", new THREE.BufferAttribute(dat, 4));
+    g.setIndex(idx); g.computeBoundingSphere();
+    return g;
+  }
+
+  ensure(c, lod) {
+    if (!c.geos[lod]) c.geos[lod] = this.buildGeometry(c, this.lods[lod]);
+    return c.geos[lod];
+  }
+
+  apply(c, lod) {
+    const geo = this.ensure(c, lod);
+    if (!c.mesh) { c.mesh = new THREE.Mesh(geo, this.material); c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false; this.group.add(c.mesh); }
+    else c.mesh.geometry = geo;
+    c.lod = lod; c.used[lod] = performance.now();
+  }
+
+  desiredLod(c, px, pz) {
+    const dx = Math.max(Math.abs(px - c.cxw) - WORLD.chunk / 2, 0), dz = Math.max(Math.abs(pz - c.czw) - WORLD.chunk / 2, 0);
+    const d = Math.hypot(dx, dz);
+    return d < this.lodDist[0] ? 0 : d < this.lodDist[1] ? 1 : 2;
+  }
+
+  /** Build everything needed for a view position (used while loading). */
+  *warmup(px, pz) {
+    for (const c of this.chunks) { this.apply(c, 2); }
+    yield 0.4;
+    const list = this.chunks.map(c => ({ c, l: this.desiredLod(c, px, pz) })).filter(o => o.l < 2);
+    let k = 0;
+    for (const o of list) { this.apply(o.c, o.l); k++; yield 0.4 + 0.6 * (k / list.length); }
+  }
+
+  /** Streaming: called every frame with a time budget in ms. */
+  update(camPos, budget = 6) {
+    const t0 = performance.now();
+    if (!this._lastScan || t0 - this._lastScan > 250) {
+      this._lastScan = t0;
+      this.queue.length = 0;
+      for (const c of this.chunks) {
+        const l = this.desiredLod(c, camPos.x, camPos.z);
+        if (l !== c.lod) { if (c.geos[l]) this.apply(c, l); else this.queue.push({ c, l, d: Math.hypot(camPos.x - c.cxw, camPos.z - c.czw) }); }
+        else c.used[l] = t0;
+      }
+      this.queue.sort((a, b) => a.d - b.d);
+      // dispose high-detail geometry not used for 40 s
+      for (const c of this.chunks) for (let l = 0; l < 2; l++) if (c.geos[l] && l !== c.lod && t0 - c.used[l] > 40000) { c.geos[l].dispose(); c.geos[l] = null; }
+    }
+    while (this.queue.length && performance.now() - t0 < budget) {
+      const { c, l } = this.queue.shift();
+      if (this.desiredLod(c, camPos.x, camPos.z) === l) this.apply(c, l);
+    }
+  }
+
+  /** Build full detail around a point immediately (used behind the travel veil). */
+  forceAround(x, z) {
+    for (const c of this.chunks) { const l = this.desiredLod(c, x, z); if (l < 2 && c.lod !== l) this.apply(c, l); }
+    this._lastScan = 0;
+  }
+
+  regenerate() {
+    for (const c of this.chunks) for (let l = 0; l < 2; l++) if (c.geos[l] && c.lod !== l) { c.geos[l].dispose(); c.geos[l] = null; }
+  }
+
+  /** Distant mountain silhouettes beyond the playable terrain. */
+  buildBackdrop() {
+    const g = new THREE.CylinderGeometry(6200, 6200, 1, 420, 18, true);
+    const pos = g.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const a = Math.atan2(v.z, v.x), t = v.y + 0.5; // 0 bottom .. 1 top
+      const north = Math.max(0, -Math.sin(a)) ** 0.7; // bigger peaks to the north (-z)
+      const ridge = ridged(this.n4, Math.cos(a) * 3.2 + 10, Math.sin(a) * 3.2 + 10, 6);
+      const detail = fbm(this.n2, Math.cos(a) * 14 + t * 2, Math.sin(a) * 14, 4) * 0.5 + 0.5;
+      const peak = 220 + north * 1700 * Math.pow(ridge, 1.3) + ridge * 380 + detail * 120;
+      v.y = -200 + t * peak;
+      const r = 6200 - Math.pow(t, 0.8) * 900 * (0.5 + ridge);
+      v.x = Math.cos(a) * r; v.z = Math.sin(a) * r - 1500;
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8b93a3, roughness: 1, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.4 });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vH;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvH = position.y;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vH;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\n float sn = smoothstep(380.0, 620.0, vH + sin(vH * 0.05) * 40.0); diffuseColor.rgb = mix(vec3(0.33,0.36,0.4), vec3(0.95,0.97,1.0), sn);");
+    };
+    const m = new THREE.Mesh(g, mat); m.name = "backdrop";
+    return m;
+  }
+}

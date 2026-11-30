@@ -1,0 +1,75 @@
+/* ===== Responsive: laptop → tablet → phone ===== */
+@media (max-width: 1180px) {
+  .dest-nav a { padding: 8px 10px; font-size: 11px; }
+  .dest-nav a i { display: none; }
+}
+@media (max-width: 980px) {
+  .dest-nav { display: none; }
+  .tool--menu { display: grid; }
+  .topbar { grid-template-columns: auto 1fr auto; }
+  .bigmap__inner { grid-template-columns: 1fr; grid-template-rows: auto auto auto; overflow: auto; }
+  .bigmap__canvas { height: min(52vh, 560px); }
+  .bigmap__list { grid-template-columns: repeat(2, 1fr); }
+  .pd { grid-template-columns: 1fr; }
+  .pd__media img { min-height: 0; aspect-ratio: 16 / 10; }
+}
+@media (max-width: 720px) {
+  :root { --pad: 12px; }
+  .brand small { display: none; }
+  .brand { padding-right: 12px; }
+  .tool { width: 40px; height: 40px; }
+  .tool.tool--mode { width: auto; }
+  .tool[data-camera], .tool[data-settings] { display: none; }
+  body.is-running .tool[data-settings] { display: grid; }
+  .tool--mode { padding: 0 12px; font-size: 10px; }
+  /* panels become bottom sheets */
+  .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(78dvh, 720px); border-radius: 24px; transform: translateY(calc(100% + 30px)); }
+  .panel__scroll { padding: 22px 18px calc(22px + var(--safe-b)); }
+  .panel__title { font-size: 34px; }
+  .panel .lede { font-size: 16.5px; }
+  .socials { grid-template-columns: 1fr; }
+  .stats strong { font-size: 26px; }
+  .titlecard { bottom: calc(170px + var(--safe-b)); right: var(--pad); }
+  .titlecard__heading { font-size: clamp(38px, 11vw, 60px); }
+  .titlecard .btn { height: 44px; padding: 0 16px; font-size: 11px; }
+  .intro { bottom: calc(22px + var(--safe-b)); gap: 12px; }
+  .intro__title { font-size: clamp(52px, 17vw, 92px); }
+  .intro__actions .btn { flex: 1 1 auto; justify-content: center; }
+  .intro__hint { display: none; }
+  .minimap { width: 104px; height: 104px; }
+  .telemetry { gap: 14px; bottom: calc(var(--pad) + 14px + var(--safe-b)); }
+  .telemetry strong { font-size: 22px; }
+  .telemetry div:nth-child(3) { display: none; }
+  .progress { width: 46vw; }
+  .prompt { bottom: calc(140px + var(--safe-b)); font-size: 12px; }
+  .tooltip { top: auto; bottom: calc(140px + var(--safe-b)); right: var(--pad); left: var(--pad); width: auto; transform: translateY(20px); }
+  .tooltip.is-on { transform: none; }
+  .sheet { left: 8px; right: 8px; width: auto; }
+  .bigmap { padding: 8px; }
+  .bigmap__inner { padding: 16px; border-radius: 22px; gap: 12px; }
+  .bigmap__canvas { height: 46vh; }
+  .bigmap__list span { font-size: 16px; }
+  .map-marker span { display: none; }
+  .map-marker { padding: 4px; }
+  .touch button { width: 66px; height: 66px; }
+  .touch .gas { width: 78px; height: 78px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .intro__title { font-size: 48px; } .intro__lede { display: none; }
+  .titlecard { bottom: 90px; } .titlecard__heading { font-size: 40px; }
+  .panel { top: 8px; bottom: 8px; height: auto; }
+  .minimap { width: 90px; height: 90px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .15s !important; }
+}
+
+/* touch driving: keep controls clear of the HUD */
+@media (max-width: 720px) {
+  .tool[data-map] { display: none; }
+  .tool--mode { white-space: nowrap; font-size: 9.5px; letter-spacing: .1em; padding: 0 11px; }
+  body.is-touch[data-mode="manual"] .telemetry, body.is-touch[data-mode="manual"] .progress { display: none; }
+  body.is-touch[data-mode="manual"] .prompt { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  body.is-touch[data-mode="manual"] .titlecard { display: none; }
+  body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .minimap { bottom: auto; top: calc(116px + env(safe-area-inset-top, 0px)); left: auto; right: var(--pad); width: 88px; height: 88px; }
+}
