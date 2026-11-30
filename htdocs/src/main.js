@@ -5,7 +5,7 @@ import { cameraLabel } from "./CameraController.js";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const icons = () => window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
-const show = (el, on) => { if (!el) return; if (on) { el.hidden = false; requestAnimationFrame(() => el.classList.add("is-open")); } else { el.classList.remove("is-open"); setTimeout(() => (el.hidden = true), 380); } };
+const show = (el, on) => { if (!el) return; if (on) { el.hidden = false; requestAnimationFrame(() => el.classList.add("is-open")); } else { if (el.contains(document.activeElement)) document.activeElement.blur(); el.classList.remove("is-open"); setTimeout(() => (el.hidden = true), 380); } };
 
 /* ---------------- interface controller ---------------- */
 const ui = {
