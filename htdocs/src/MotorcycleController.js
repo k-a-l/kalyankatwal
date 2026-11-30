@@ -213,9 +213,10 @@ export class MotorcycleController {
       const laneTarget = -hw * 0.42 + clamp(-f.curv * 90, -hw * 0.25, hw * 0.25);
       this.latV = damp(this.latV, (laneTarget - this.d) * 0.9, 3, dt);
     } else {
-      const { throttle, brake, steer } = this.input;
-      accel = throttle * (5.2 - Math.max(0, this.v - 20) * 0.18) - brake * (this.v > 0.5 ? 9 : this.v > -6 ? 3 : 0) - this.v * 0.035 - (throttle === 0 && brake === 0 ? Math.sign(this.v) * 0.6 : 0);
-      if (brake && this.v <= 0.5 && this.v > -6) accel = -2.4; // slow reverse
+      const { throttle, brake, steer, hold } = this.input;
+      if (hold) { this.v = damp(this.v, 0, 3, dt); this.latV = damp(this.latV, 0, 4, dt); }
+      accel = hold ? 0 : throttle * (5.2 - Math.max(0, this.v - 20) * 0.18) - brake * (this.v > 0.5 ? 9 : this.v > -6 ? 3 : 0) - this.v * 0.035 - (throttle === 0 && brake === 0 ? Math.sign(this.v) * 0.6 : 0);
+      if (!hold && brake && this.v <= 0.5 && this.v > -6) accel = -2.4; // slow reverse (manual only, while holding brake)
       this.braking = brake > 0 ? 1 : 0;
       const steerRate = clamp(Math.abs(this.v) * 0.32, 0, 5.5);
       this.latV = damp(this.latV, steer * steerRate, 6, dt);

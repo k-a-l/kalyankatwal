@@ -5,11 +5,13 @@ import { buildBridge, buildGallery, buildWorkshop, buildMonoliths, buildSummit, 
 import { Water } from "./world/Water.js";
 import { buildPrayerFlags } from "./world/PrayerFlags.js";
 import { Atmosphere } from "./world/Atmosphere.js";
+import { buildBoards, buildBoudha } from "./world/Landmarks.js";
 import { surfaceTextures, stupaEyesTexture } from "./utils/textures.js";
 
 /** Builds and animates everything that lives on the terrain. */
 export class EnvironmentSystem {
-  constructor({ scene, terrain, road, preset, noiseTex, destinations }) {
+  constructor({ scene, terrain, road, preset, noiseTex, destinations, sites }) {
+    this.sites = sites;
     this.scene = scene; this.terrain = terrain; this.road = road; this.preset = preset; this.noiseTex = noiseTex; this.destinations = destinations;
     this.group = new THREE.Group(); this.group.name = "environment"; scene.add(this.group);
     this.flagLines = []; this.poles = []; this.landmarks = []; this.interactive = [];
@@ -29,6 +31,7 @@ export class EnvironmentSystem {
     buildSummit(this, D.summit.s); yield 0.25;
     if (this.summitCenter) this.vegetation.exclude(this.summitCenter.x, this.summitCenter.z, 70);
     buildRoadside(this); yield 0.27;
+    buildBoards(this, this.sites.boards); buildBoudha(this, this.sites.boudha.center, this.sites.boudha.yaw); yield 0.29;
     this.water = new Water(this); yield 0.3;
     this.flags = buildPrayerFlags(this); yield 0.33;
     this.atmosphere = new Atmosphere(this, this.noiseTex, this.preset); yield 0.36;
@@ -53,6 +56,10 @@ export class EnvironmentSystem {
         const target = t.userData.hover ? 1.12 : 1; t.scale.setScalar(t.scale.x + (target - t.scale.x) * 0.15);
         t.material.opacity = t.userData.hover ? 1 : 0.86;
       });
+    }
+    for (const b of this.boards || []) {
+      const target = b.screen.userData.hover ? 1.0 : 0.5 + light.night * 0.7;
+      b.screen.material.emissiveIntensity += (target - b.screen.material.emissiveIntensity) * 0.1;
     }
     for (const m of this.monoliths || []) {
       const target = m.screen.userData.hover ? 1.0 : 0.55 + light.night * 0.6;

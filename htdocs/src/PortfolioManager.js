@@ -114,6 +114,7 @@ export class PortfolioManager {
     $("[data-tc-kicker]", t).textContent = d.kicker;
     $("[data-tc-name]", t).textContent = d.name;
     $("[data-tc-heading]", t).innerHTML = `${esc(d.heading)} <em>${esc(d.sub)}</em>`;
+    $("[data-tc-summary]", t).textContent = d.summary || "";
     t.dataset.dest = d.id; t.classList.toggle("is-last", last);
     t.classList.remove("is-on"); void t.offsetWidth; t.classList.add("is-on");
     t.setAttribute("aria-hidden", "false");

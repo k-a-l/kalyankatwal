@@ -73,3 +73,7 @@ body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .touch { display: 
 .touch button.is-down { transform: scale(.92); background: rgba(61,123,255,.45); }
 .touch .gas { width: 86px; height: 86px; background: rgba(61,123,255,.28); }
 body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .minimap { bottom: calc(110px + var(--safe-b)); }
+
+/* while the camera frames the in-world board, the card shrinks to a caption + actions */
+.titlecard.is-board .titlecard__heading, .titlecard.is-board .titlecard__summary { display: none; }
+.titlecard.is-board { bottom: calc(110px + var(--safe-b)); }

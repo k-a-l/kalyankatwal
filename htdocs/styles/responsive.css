@@ -73,3 +73,7 @@
   body.is-touch[data-mode="manual"] .titlecard { display: none; }
   body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .minimap { bottom: auto; top: calc(116px + env(safe-area-inset-top, 0px)); left: auto; right: var(--pad); width: 88px; height: 88px; }
 }
+
+@media (max-width: 1180px) { .classic-link span { display: none; } .classic-link { width: 42px; padding: 0; justify-content: center; } }
+@media (max-width: 720px) { .classic-link { width: 40px; height: 40px; } .titlecard__summary { font-size: 14px; } }
+@media (max-width: 400px) { .tool[data-sound] { display: none; } }

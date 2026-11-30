@@ -30,7 +30,7 @@ export class TerrainSystem {
 
   setQuality(q) {
     this.quality = q;
-    this.lods = q === "high" ? [128, 48, 14] : q === "medium" ? [96, 40, 12] : [56, 24, 10];
+    this.lods = q === "high" ? [128, 64, 26] : q === "medium" ? [96, 48, 20] : [56, 28, 12];
     this.lodDist = q === "high" ? [900, 2100] : q === "medium" ? [750, 1800] : [520, 1400];
   }
 
@@ -55,8 +55,8 @@ export class TerrainSystem {
     const clear = (1 - smoothstep(1100, 1900, dS)) * smoothstep(-2480, -2760, z);
     if (clear > 0) h = lerp(h, Math.min(h, 225 + n1 * 45 + r1 * 30), clear);
     // great Himalayan range to the north (rises out of the clouds)
-    const north = smoothstep(-3550, -4050, z);
-    if (north > 0) h += north * (380 + 980 * ridged(this.n4, x / 620, z / 620, 6)) * (0.75 + 0.25 * Math.cos(x / 700));
+    const north = smoothstep(-3750, -4180, z);
+    if (north > 0) { const rg = ridged(this.n4, x / 640, z / 640, 7); h += north * (360 + 1150 * Math.pow(rg, 1.35) + 90 * ridged(this.n2, x / 150, z / 150, 4)) * (0.75 + 0.25 * Math.cos(x / 700)); }
     h = Math.max(h, 374 - Math.max(0, dS - 34) * 0.95 + n1 * 6);
 
     // river gorge
@@ -147,7 +147,7 @@ export class TerrainSystem {
           col = mix(col, field, vData.y * 0.85 * (1.0 - smoothstep(0.32, 0.5, slope)));
           // exposed rock on steep slopes
           float rockMask = smoothstep(0.34 + nB * 0.12, 0.55 + nB * 0.1, slope);
-          col = mix(col, uRock * (0.75 + nC * 0.5), rockMask);
+          col = mix(col, uRock * (0.72 + nC * 0.5) * (0.86 + 0.14 * sin(h * 0.42 + nA * 9.0)) * mix(vec3(1.0), vec3(0.92, 0.95, 1.04), smoothstep(200.0, 600.0, h)), rockMask);
           // gravel: road shoulders and riverbeds
           col = mix(col, uGravel * (0.85 + nC * 0.3), vData.w);
           // snow
@@ -158,7 +158,15 @@ export class TerrainSystem {
           diffuseColor.rgb *= col;`)
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.55, snow * 0.6);
-          roughnessFactor = mix(roughnessFactor, 0.35, uWet * (1.0 - snow));`);
+          roughnessFactor = mix(roughnessFactor, 0.35, uWet * (1.0 - snow));`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          // procedural detail normals: rock gets craggy, meadows get gentle undulation
+          float dS1 = 0.028, dS2 = 0.13, dE = 0.5;
+          float hC = texture2D(uNoise, vTW.xz * dS1).r + texture2D(uNoise, vTW.xz * dS2).g * 0.35;
+          float hX = texture2D(uNoise, (vTW.xz + vec2(dE, 0.0)) * dS1).r + texture2D(uNoise, (vTW.xz + vec2(dE, 0.0)) * dS2).g * 0.35;
+          float hZ = texture2D(uNoise, (vTW.xz + vec2(0.0, dE)) * dS1).r + texture2D(uNoise, (vTW.xz + vec2(0.0, dE)) * dS2).g * 0.35;
+          vec3 pw = vec3(hC - hX, 0.0, hC - hZ) * (3.0 + rockMask * 16.0) * (1.0 - snow * 0.7);
+          normal = normalize(normal + (viewMatrix * vec4(pw, 0.0)).xyz);`);
     };
     mat.customProgramCacheKey = () => "kk-terrain";
     this.material = mat;
@@ -284,7 +292,7 @@ export class TerrainSystem {
 
   /** Distant mountain silhouettes beyond the playable terrain. */
   buildBackdrop() {
-    const g = new THREE.CylinderGeometry(6200, 6200, 1, 420, 18, true);
+    const g = new THREE.CylinderGeometry(6200, 6200, 1, 720, 40, true);
     const pos = g.attributes.position;
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
@@ -300,12 +308,16 @@ export class TerrainSystem {
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     g.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x8b93a3, roughness: 1, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.4 });
-    mat.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vH;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvH = position.y;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vH;")
-        .replace("#include <color_fragment>", "#include <color_fragment>\n float sn = smoothstep(380.0, 620.0, vH + sin(vH * 0.05) * 40.0); diffuseColor.rgb = mix(vec3(0.33,0.36,0.4), vec3(0.95,0.97,1.0), sn);");
-    };
+    // colour by altitude and slope: dark rock, snow on gentler faces, blue haze at the base
+    const nor = g.attributes.normal, colA = new Float32Array(pos.count * 3), cc = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i), ny = Math.abs(nor.getY(i)), n = this.n3(pos.getX(i) / 90, y / 70) * 0.5 + 0.5;
+      const snow = smoothstep(420 - n * 140, 560 - n * 120, y) * smoothstep(0.25, 0.55, ny + n * 0.2);
+      cc.setRGB(0.3 + n * 0.08, 0.32 + n * 0.08, 0.36 + n * 0.08).lerp(new THREE.Color(0.95, 0.97, 1.0), snow);
+      colA.set([cc.r, cc.g, cc.b], i * 3);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(colA, 3));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.5, flatShading: false });
     const m = new THREE.Mesh(g, mat); m.name = "backdrop";
     return m;
   }

@@ -210,22 +210,10 @@ export function buildSummit(env, anchorS) {
   B.cyl("stone", m, 11, 11.5, 1.2, 8, 0, -0.4, 6);
   for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; if (Math.abs(Math.sin(a) + 1) < 0.05) continue; B.box("steel", m, 0.12, 1.1, 0.12, Math.cos(a) * 10.6, 0.75, 6 + Math.sin(a) * 10.6); }
   for (let k = 0; k < 16; k++) { const a0 = (k / 16) * Math.PI * 2, a1 = ((k + 1) / 16) * Math.PI * 2, am = (a0 + a1) / 2; if (k === 11 || k === 12) continue; B.box("steel", m, 4.2, 0.08, 0.08, Math.cos(am) * 10.6, 1.25, 6 + Math.sin(am) * 10.6, 0, -am + Math.PI / 2, 0); }
-  // chorten
-  const cm = B.mat(m, -6, 0.2, 9);
-  B.box("white", cm, 3, 0.8, 3, 0, 0.4, 0); B.box("white", cm, 2.4, 0.6, 2.4, 0, 1.1, 0);
-  B.add("white", new THREE.SphereGeometry(1.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), B.mat(cm, 0, 1.4, 0));
-  for (let r = 0; r < 8; r++) B.cyl("gold", cm, 0.38 - r * 0.035, 0.42 - r * 0.035, 0.2, 12, 0, 2.7 + r * 0.21, 0);
   // engraved stone marker
   B.box("stone", m, 4.8, 3.2, 0.9, 5.5, 1.6, 12.5, 0, -0.3, 0);
   const plaque = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.4), mats.summitPlaque);
   plaque.applyMatrix4(B.mat(m, 5.36, 1.75, 12.03, 0, -0.3 + Math.PI, 0)); env.group.add(plaque);
-  // prayer flags radiating from a tall pole
-  const pole = new THREE.Vector3(0, 9, 6).applyMatrix4(m);
-  B.cyl("wood", m, 0.09, 0.12, 9.2, 8, 0, 4.6, 6);
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * Math.PI * 2, gx = c.x + Math.cos(a) * 17, gz = c.z + Math.sin(a) * 17 + 6;
-    env.flagLines.push({ a: pole.clone(), b: new THREE.Vector3(gx, Math.max(terrain.height(gx, gz), f.y - 6) + 1.2, gz), sag: 1.4 });
-  }
   const g = B.build(mats); g.name = "summit"; env.group.add(g);
   env.landmarks.push({ id: "summit-marker", label: "Summit marker", pos: new THREE.Vector3(c.x, f.y + 3, c.z), radius: 8, dest: "summit" });
   env.summitCenter = new THREE.Vector3(c.x, f.y, c.z).addScaledVector(fwd, 4);
@@ -266,7 +254,8 @@ export function structureMaterials(tex) {
     wood: std({ map: tex.wood, roughness: 0.75 }), tin: std({ map: tex.tin, color: 0x8aa3b8, metalness: 0.5, roughness: 0.45 }),
     tinRed: std({ map: tex.tin, color: 0xb04a38, metalness: 0.4, roughness: 0.5 }), tile: std({ map: tex.brick, color: 0x9c4a35, roughness: 0.8 }),
     slate: std({ map: tex.stone, color: 0x5d6066 }), stone: std({ map: tex.stone }), rockwall: std({ map: tex.stone, color: 0x8a8378 }),
-    white: std({ map: tex.plaster, color: 0xfaf7f0 }), yellow: std({ color: 0xe8b828 }),
+    white: std({ map: tex.plaster, color: 0xfaf7f0 }), yellow: std({ color: 0xe8b828 }), red: std({ color: 0xb3261e, roughness: 0.8 }), blue: std({ color: 0x1f5fbf, roughness: 0.8 }),
+    goldDark: new THREE.MeshStandardMaterial({ color: 0x8a6420, metalness: 1, roughness: 0.4 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xd4a23c, metalness: 1, roughness: 0.28, envMapIntensity: 1.2 }),
     glow: new THREE.MeshStandardMaterial({ color: 0x18120c, emissive: 0xffa94d, emissiveIntensity: 0, roughness: 0.4 }),
     cloth: std({ color: 0x2f6fb3, side: THREE.DoubleSide }), bark: std({ color: 0x5a4632 }), leaf: std({ color: 0x3f6a2c, flatShading: true }),

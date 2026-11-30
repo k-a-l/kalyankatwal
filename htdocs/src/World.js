@@ -65,6 +65,24 @@ export class World {
     };
     site(D.workshop.s, 24, 22, 26);
     for (const o of [-150, -55, 45, 140]) site(D.ascent.s + o, 7, 5.5, 8);
+    // destination billboards (left side, angled toward approaching riders) + the great stupa
+    const sites = { boards: [] };
+    for (const d of this.destinations) {
+      const sb = Math.max(20, Math.min(road.n - 3, d.id === "summit" ? d.s - 30 : d.s + 16)), i3 = sb * 3, hw = road.width[sb] / 2;
+      const t = new THREE.Vector3(road.tan[i3], 0, road.tan[i3 + 2]).normalize(), r = new THREE.Vector3(road.right[i3], 0, road.right[i3 + 2]);
+      const pos = new THREE.Vector3(road.pos[i3], 0, road.pos[i3 + 2]).addScaledVector(r, -(hw + 9));
+      const normal = t.clone().negate().multiplyScalar(Math.cos(0.5)).addScaledVector(r, Math.sin(0.5)).normalize();
+      sites.boards.push({ dest: d, pos, yaw: Math.atan2(normal.x, normal.z) });
+      terrain.flats.push({ x: pos.x, z: pos.z, r: 6, y: road.pos[i3 + 1] - 0.3, fall: 10 });
+    }
+    {
+      const e = road.n - 1, e3 = e * 3, f = new THREE.Vector3(road.tan[e3], 0, road.tan[e3 + 2]).normalize();
+      const c = new THREE.Vector3(road.pos[e3], road.pos[e3 + 1] - 0.4, road.pos[e3 + 2]).addScaledVector(f, 74);
+      sites.boudha = { center: c, yaw: Math.atan2(f.x, f.z) };
+      terrain.flats.push({ x: c.x, z: c.z, r: 47, y: c.y, fall: 45 });
+      terrain.flats.push({ x: (c.x + road.pos[e3]) / 2, z: (c.z + road.pos[e3 + 2]) / 2, r: 24, y: c.y, fall: 30 });
+    }
+    this.sites = sites;
     const startS = D.origin.s;
     const sx = road.pos[startS * 3], sz = road.pos[startS * 3 + 2];
     await assets.run(terrain.warmup(sx, sz), 0.05, 0.3, "Shaping the mountains");
@@ -72,7 +90,7 @@ export class World {
     this.dayNight = new DayNightSystem(sm, this.perf);
     this.weather = new WeatherSystem(sm, this.perf);
 
-    this.env = new EnvironmentSystem({ scene: sm.scene, terrain, road, preset: this.perf.preset, noiseTex, destinations: this.destinations });
+    this.env = new EnvironmentSystem({ scene: sm.scene, terrain, road, preset: this.perf.preset, noiseTex, destinations: this.destinations, sites: this.sites });
     await assets.run(this.env.build(), 0.3, 0.82, "Growing forests & building villages");
 
     this.particles = new ParticleSystem(sm.scene, this.perf.preset);
@@ -147,12 +165,28 @@ export class World {
   }
 
   arrive(d) {
-    this.arrived = d; this.dwell = this.perf.reduced ? 10 : 9;
+    this.arrived = d; this.dwell = 15; this.phase = "board";
     this.map.discover(d.id); this.portfolio.setActiveNav(d.id);
-    const center = this.landmarkCenter(d);
-    this.cam.setCinematic(d.shot, center, d.id === "ascent" ? this.env.monoliths?.[2]?.normal : null);
+    this.showBoard(d);
     this.portfolio.showTitle(d, { last: d.id === "summit" });
     this.audio.tick();
+  }
+
+  /** Shot 1: frame the destination's information board. */
+  showBoard(d) {
+    const b = this.env.boards?.find(x => x.dest === d.id);
+    if (!b) return this.showLandmark(d);
+    const aspect = innerWidth / innerHeight, wide = aspect > 1.15;
+    // fit the 14 m board to the screen width on any device
+    const radius = Math.min(52, Math.max(18, (wide ? 9.5 : 8) / (Math.tan((45 * Math.PI) / 360) * aspect)));
+    this.cam.setCinematic({ kind: "front", radius, height: wide ? -1.0 : 1.5, speed: 0.04, shift: wide ? -4.6 : 0 }, b.center, b.normal);
+    document.querySelector("[data-titlecard]")?.classList.add("is-board");
+  }
+  /** Shot 2: the landmark itself. */
+  showLandmark(d) {
+    this.phase = "landmark";
+    document.querySelector("[data-titlecard]")?.classList.remove("is-board");
+    this.cam.setCinematic(d.shot, this.landmarkCenter(d), d.id === "ascent" ? this.env.monoliths?.[2]?.normal : null);
   }
 
   landmarkCenter(d) {
@@ -161,7 +195,7 @@ export class World {
     if (d.id === "ascent" && e.monoliths?.length) return e.monoliths[2].pos.clone();
     if (d.id === "crossing" && e.bridgeMid) return e.bridgeMid.clone();
     if (d.id === "workshop" && e.workshop) return e.workshop.holo.position.clone().lerp(this.bike.position, 0.3);
-    if (d.id === "summit" && e.summitCenter) return e.summitCenter.clone();
+    if (d.id === "summit" && e.boudha) return e.boudha.center.clone();
     if (d.id === "ascent") return d.pos.clone();
     return this.bike.position.clone();
   }
@@ -182,7 +216,7 @@ export class World {
     const d = this.destinations.find(x => x.id === id); if (!d) return;
     if (this.state === "intro") this.ui.hideIntro(), this.start();
     await this.ui.veil(true);
-    this.bike.teleport(Math.max(14, d.s - (d.id === "summit" ? 0 : 1)));
+    this.bike.teleport(Math.max(14, d.s));
     this.bike.stopAt = d.s; this.weather.current = { ...this.weather.target };
     { const i3 = Math.floor(d.s) * 3; this.terrain.forceAround(this.road.pos[i3], this.road.pos[i3 + 2]); }
     this.update(0.016, true); this.cam.snap();
@@ -196,6 +230,7 @@ export class World {
     const u = obj.userData;
     if (u.kind === "skill") { this.portfolio.showSkill(u.skill); this.audio.tick(); }
     else if (u.kind === "project") { this.portfolio.openProject(u.index); this.audio.tick(); }
+    else if (u.kind === "board") { this.portfolio.open(u.dest); this.audio.tick(); }
     else if (u.kind === "landmark") this.portfolio.showLandmark(u.landmark, id => this.travel(id, { open: true }));
   }
 
@@ -222,9 +257,9 @@ export class World {
     this.input.update(dt);
 
     if (this.state === "running") {
-      if (bike.mode === "manual") bike.input = this.portfolio.openId ? { throttle: 0, brake: 1, steer: 0 } : this.input.input();
+      if (bike.mode === "manual") bike.input = this.portfolio.openId ? { throttle: 0, brake: 0, steer: 0, hold: true } : this.input.input();
       bike.boost = this.input.boost;
-    } else { bike.input = { throttle: 0, brake: 1, steer: 0 }; bike.paused = true; }
+    } else { bike.input = { throttle: 0, brake: 0, steer: 0, hold: true }; bike.paused = true; }
     if (this.state === "running" && !this.portfolio.openId) bike.paused = false;
     bike.update(dt, t);
 
@@ -236,13 +271,17 @@ export class World {
     // guided arrivals & departures
     if (this.state === "running" && bike.mode === "guided") {
       if (!this.arrived && bike.stopAt != null && Math.abs(bike.s - bike.stopAt) < 2 && Math.abs(bike.v) < 0.8) this.arrive(this.destinations.find(d => d.s === bike.stopAt));
-      if (this.arrived && !this.portfolio.openId) { this.dwell -= dt; if (this.dwell <= 0 && this.arrived.id !== "summit") this.depart(); }
+      if (this.arrived && !this.portfolio.openId) {
+        this.dwell -= dt;
+        if (this.phase === "board" && this.dwell < 8) this.showLandmark(this.arrived);
+        if (this.dwell <= 0 && this.arrived.id !== "summit") this.depart();
+      }
       if (this.input.boost > 6 && this.arrived && this.arrived.id !== "summit") this.depart();
     }
     // prompts in manual mode
     if (this.state === "running" && bike.mode === "manual" && near && !this.portfolio.openId) {
-      if (this._prompted !== near.id) { this._prompted = near.id; this.portfolio.showPrompt(`Explore ${near.name}`, this.perf.isTouch ? "TAP" : "E"); this.map.discover(near.id); this.portfolio.setActiveNav(near.id); }
-    } else if (this._prompted) { this._prompted = null; this.portfolio.hidePrompt(); }
+      if (this._prompted !== near.id) { this._prompted = near.id; this.portfolio.showPrompt(`Open ${near.name}`, this.perf.isTouch ? "TAP" : "E"); this.portfolio.showTitle(near, { last: near.id === "summit" }); this.map.discover(near.id); this.portfolio.setActiveNav(near.id); }
+    } else if (this._prompted) { this._prompted = null; this.portfolio.hidePrompt(); if (bike.mode === "manual") this.portfolio.hideTitle(); }
     if (near) this.activeDest = near.id;
 
     // time & weather

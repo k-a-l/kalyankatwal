@@ -59,6 +59,7 @@
       <button class="btn btn--ghost" data-explore-map><i data-lucide="map" aria-hidden="true"></i>Explore portfolio</button>
       <button class="btn btn--ghost btn--sound" data-sound-intro aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i>Sound on</button>
     </div>
+    <p class="intro__classic"><a href="classic/">Prefer a quick, lightweight page? <strong>Open the classic site →</strong></a></p>
     <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · <span class="kbd">M</span> map · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
   </section>
 
@@ -67,14 +68,15 @@
     <header class="topbar">
       <a class="brand" href="#" data-home aria-label="Kalyan Katwal — back to the origin"><img src="assets/brand/logo-mark.svg" alt="" width="34" height="34"><span><strong>KK.</strong><small>Beyond the Horizon</small></span></a>
       <nav class="dest-nav" aria-label="Destinations">
-        <a href="#panel-origin" data-nav-dest="origin"><i>01</i>Origin</a>
-        <a href="#panel-roots" data-nav-dest="roots"><i>02</i>Roots</a>
-        <a href="#panel-crossing" data-nav-dest="crossing"><i>03</i>Crossing</a>
-        <a href="#panel-workshop" data-nav-dest="workshop"><i>04</i>Workshop</a>
-        <a href="#panel-ascent" data-nav-dest="ascent"><i>05</i>Ascent</a>
-        <a href="#panel-summit" data-nav-dest="summit"><i>06</i>Summit</a>
+        <a href="#panel-origin" data-nav-dest="origin" title="01 — The Origin"><i>01</i>Intro</a>
+        <a href="#panel-roots" data-nav-dest="roots" title="02 — The Roots"><i>02</i>About</a>
+        <a href="#panel-crossing" data-nav-dest="crossing" title="03 — The Crossing"><i>03</i>Experience</a>
+        <a href="#panel-workshop" data-nav-dest="workshop" title="04 — The Workshop"><i>04</i>Skills</a>
+        <a href="#panel-ascent" data-nav-dest="ascent" title="05 — The Ascent"><i>05</i>Projects</a>
+        <a href="#panel-summit" data-nav-dest="summit" title="06 — The Summit"><i>06</i>Contact</a>
       </nav>
       <div class="tools">
+        <a class="classic-link" href="classic/" title="Lightweight version without 3D"><i data-lucide="layout-template" aria-hidden="true"></i><span>Classic site</span></a>
         <button class="tool tool--mode" data-mode-toggle aria-label="Switch between guided ride and free ride"><span data-mode-label>Guided</span></button>
         <button class="tool" data-camera aria-label="Change camera (C)"><i data-lucide="video" aria-hidden="true"></i></button>
         <button class="tool" data-sound aria-label="Sound" aria-pressed="false"><i data-lucide="volume-x" aria-hidden="true"></i></button>
@@ -88,7 +90,8 @@
       <p class="mono titlecard__meta"><span data-tc-index>01 / 06</span><span data-tc-kicker></span></p>
       <p class="titlecard__name" data-tc-name></p>
       <h2 class="titlecard__heading" data-tc-heading></h2>
-      <div class="titlecard__actions"><button class="btn btn--solid" data-tc-explore><i data-lucide="arrow-up-right" aria-hidden="true"></i>Explore</button><button class="btn btn--ghost" data-tc-continue><i data-lucide="chevrons-right" aria-hidden="true"></i>Continue</button><button class="btn btn--ghost" data-tc-restart><i data-lucide="rotate-ccw" aria-hidden="true"></i>Ride again</button></div>
+      <p class="titlecard__summary" data-tc-summary></p>
+      <div class="titlecard__actions"><button class="btn btn--solid" data-tc-explore><i data-lucide="arrow-up-right" aria-hidden="true"></i>Full details</button><button class="btn btn--ghost" data-tc-continue><i data-lucide="chevrons-right" aria-hidden="true"></i>Continue</button><button class="btn btn--ghost" data-tc-restart><i data-lucide="rotate-ccw" aria-hidden="true"></i>Ride again</button></div>
     </div>
 
     <div class="prompt" data-prompt><span class="kbd" data-prompt-key>E</span><span data-prompt-text>Explore</span></div>

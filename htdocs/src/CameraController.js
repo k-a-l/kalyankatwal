@@ -82,12 +82,12 @@ export class CameraController {
         if (c.kind === "orbit") {
           const a = base + (c.side || 1) * (1.9 + t * c.speed) + this.orbit.yaw * 0;
           out.set(Math.sin(a) * c.radius, c.height + Math.sin(t * 0.2) * 1.5, Math.cos(a) * c.radius).add(c.center);
-          look.copy(c.center).add(this.tmp.set(0, 2.5, 0));
+          look.copy(c.center).add(this.tmp.set(0, c.lookY ?? 2.5, 0));
         } else if (c.kind === "front" && c.normal) {
-          const sweep = Math.sin(t * c.speed * 3) * 0.35;
+          const sweep = Math.sin(t * c.speed * 3) * 0.18;
           const dir = this.tmp2.copy(c.normal).applyAxisAngle(THREE.Object3D.DEFAULT_UP, sweep);
           out.copy(c.center).addScaledVector(dir, c.radius - Math.min(t, 12) * 0.25).add(this.tmp.set(0, c.height, 0));
-          look.copy(c.center).add(this.tmp.set(0, 0.3, 0));
+          look.copy(c.center).add(this.tmp.set(0, 0.3, 0)).addScaledVector(this.tmp.set(c.normal.z, 0, -c.normal.x), c.shift || 0);
         } else if (c.kind === "side") {
           out.copy(c.center).addScaledVector(r, (c.side || 1) * c.radius).addScaledVector(f, -20 + t * 0.6).add(this.tmp.set(0, c.height, 0));
           look.copy(c.center).add(this.tmp.set(0, 4, 0));
