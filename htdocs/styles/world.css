@@ -16,7 +16,6 @@
 .intro__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .intro__hint { color: rgba(255,255,255,.6); font-size: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 body:not(.is-running) .hud > :not(.topbar):not(.toast) { opacity: 0; pointer-events: none; }
-body:not(.is-running) .dest-nav, body:not(.is-running) .tool--mode { opacity: 0; pointer-events: none; }
 
 /* destination title card */
 .titlecard { position: fixed; z-index: 30; left: var(--pad); bottom: calc(150px + var(--safe-b)); max-width: min(720px, 90vw); display: grid; gap: 10px; pointer-events: none; opacity: 0; transform: translateY(18px); transition: opacity .9s var(--ease), transform .9s var(--ease); }

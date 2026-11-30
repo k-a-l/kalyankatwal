@@ -6,7 +6,7 @@
 .brand img { width: 32px; height: 32px; }
 .brand span { display: grid; line-height: 1.05; }
 .brand strong { font-size: 15px; letter-spacing: -0.02em; }
-.brand small { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.brand small { white-space: nowrap; font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .dest-nav { justify-self: center; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .dest-nav a { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 13px; border-radius: 999px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgba(241,242,244,.72); transition: background .3s, color .3s; }
 .dest-nav a i { font-style: normal; font-family: var(--mono); font-size: 9.5px; color: var(--gold); }
