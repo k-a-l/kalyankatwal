@@ -1,3 +1,4 @@
+import * as WORLD from "../src/config.js"; // single source of truth shared with the 3D homepage
 /* =========================================================
    KALYAN KATWAL — PORTFOLIO
    Vanilla JS · GSAP + ScrollTrigger · Lenis · Three.js
@@ -195,6 +196,19 @@ const CONFIG = {
     { word: "Scale", caption: "Many small parts, held together by a clear centre." },
   ],
 };
+
+/* Shared content from the 3D world's config (src/config.js) */
+{
+  const fix = u => (u && !/^(https?:|mailto:|tel:|\.\.\/)/.test(u) ? "../" + u : u);
+  CONFIG.resume = fix(WORLD.PROFILE.resume);
+  CONFIG.experience = WORLD.EXPERIENCE;
+  CONFIG.projects = WORLD.PROJECTS.map(p => ({ ...p, image: fix(p.image), desc: p.ai ? `${p.desc} AI: ${p.ai}` : p.desc, features: p.ai ? [...p.features, `AI — ${p.ai}`] : p.features }));
+  CONFIG.archive = WORLD.ARCHIVE.map(a => ({ ...a, stack: "" }));
+  const colors = { Backend: "#3d7bff", AI: "#f4c45f", Infrastructure: "#7b5cff", Frontend: "#c9ced6", Creative: "#8fb3ff" };
+  CONFIG.technologies = Object.keys(colors).map(g => ({ category: g === "AI" ? "Python & AI" : g, color: colors[g], items: WORLD.SKILLS.filter(s => s.group === g).map(({ name, desc }) => ({ name, desc })) })).filter(c => c.items.length);
+  CONFIG.services.splice(2, 0, { title: "Applied AI & Python", desc: "Whisper speech-to-text, local LLMs with Ollama, text-to-speech and AI-assisted document analysis — used where it genuinely helps.", tags: ["Python", "Whisper", "Ollama", "LLMs"], art: "orbit" });
+}
+
 
 /* =========================================================
    2. UTILITIES

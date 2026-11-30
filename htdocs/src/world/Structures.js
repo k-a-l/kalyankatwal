@@ -160,7 +160,7 @@ export function buildWorkshop(env, anchorS) {
     const a = (i / SKILLS.length) * Math.PI * 2;
     const mat = new THREE.MeshBasicMaterial({ map: tileTexture(s.name, s.group), transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
     const tile = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), mat);
-    tile.position.set(Math.sin(a) * 6.2, Math.sin(i * 1.7) * 0.9, Math.cos(a) * 6.2); tile.lookAt(0, tile.position.y, 0); tile.rotateY(Math.PI);
+    tile.position.set(Math.sin(a) * 8.4, Math.sin(i * 1.7) * 0.9, Math.cos(a) * 8.4); tile.lookAt(0, tile.position.y, 0); tile.rotateY(Math.PI);
     tile.userData = { interactive: true, kind: "skill", skill: s, baseY: tile.position.y, phase: i };
     ring.add(tile); tiles.push(tile);
   });
@@ -173,7 +173,7 @@ export function buildWorkshop(env, anchorS) {
 /* ---------------- The Ascent: roadside project monoliths ---------------- */
 export function buildMonoliths(env, anchorS) {
   const { road, terrain, mats } = env, B = new Builder();
-  const offsets = [-150, -55, 45, 140];
+  const offsets = PROJECTS.map((_, k) => Math.round((k - (PROJECTS.length - 1) / 2) * 72));
   env.monoliths = [];
   PROJECTS.forEach((p, k) => {
     const i = Math.max(0, Math.min(road.n - 1, anchorS + offsets[k]));

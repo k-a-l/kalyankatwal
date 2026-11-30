@@ -10,11 +10,11 @@ import { PROFILE, EXPERIENCE, SKILLS, PROJECTS } from "../config.js";
 function boardContent(id) {
   const email = PROFILE.email, gh = PROFILE.socials.find(s => s.label === "GitHub"), li = PROFILE.socials.find(s => s.label === "LinkedIn");
   switch (id) {
-    case "origin": return { label: "Introduction", title: PROFILE.name, sub: PROFILE.title, lines: [PROFILE.location, "Java · Spring Boot · PostgreSQL · AWS · Three.js", PROFILE.availability] };
-    case "roots": return { label: "About me", title: "Rooted in curiosity.", sub: "Driven by discovery.", lines: ["Backend-focused full-stack engineer from Nepal", "APIs, data models and pipelines that stay calm under load", "Years of teaching Java, DSA and Spring Boot"], chips: PROFILE.stats.map(s => `${s.value} ${s.label}`) };
+    case "origin": return { label: "Introduction", title: PROFILE.name, sub: PROFILE.title, lines: [PROFILE.location, "Java · Spring Boot · PostgreSQL · AWS", "Python & applied AI · Three.js", PROFILE.availability] };
+    case "roots": return { label: "About me", title: "Rooted in curiosity.", sub: "Driven by discovery.", lines: ["Backend engineer from Nepal — APIs, data and pipelines", "Python & open-source AI: Whisper, local LLMs, TTS", "Years of teaching Java, Python and Spring Boot"], chips: PROFILE.stats.map(s => `${s.value} ${s.label}`) };
     case "crossing": return { label: "Experience", title: "The journey so far.", lines: EXPERIENCE.slice(0, 4).map(x => `${x.role} — ${x.org} · ${x.period}`) };
-    case "workshop": return { label: "Skills", title: "Tools of the trade.", sub: "Chosen with care.", chips: SKILLS.map(s => s.name) };
-    case "ascent": return { label: "Projects", title: "Things I've built.", lines: PROJECTS.map((p, i) => `${String(i + 1).padStart(2, "0")}  ${p.title} — ${p.category}`) };
+    case "workshop": return { label: "Skills", title: "Tools of the trade.", lines: ["Backend — Java · Spring Boot · PostgreSQL · Kafka · Redis", "AI — Python · Whisper · Local LLMs · Document analysis", "Cloud — AWS · Docker · CI/CD", "Frontend & 3D — JavaScript · Flutter · Three.js"] };
+    case "ascent": return { label: "Projects", title: "Things I've built.", lines: PROJECTS.slice(0, 5).map((p, i) => `${String(i + 1).padStart(2, "0")}  ${p.title} — ${p.category}${p.ai ? "  · AI" : ""}`) };
     case "summit": return { label: "Contact", title: "Let's build something real.", lines: [email, gh ? `github.com/${gh.handle.replace("@", "")}` : "", li ? `LinkedIn · ${li.handle}` : "", PROFILE.availability].filter(Boolean) };
   }
   return { label: "", title: "", lines: [] };

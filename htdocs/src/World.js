@@ -13,7 +13,7 @@ import { PortfolioManager } from "./PortfolioManager.js";
 import { MapManager } from "./MapManager.js";
 import { AudioManager } from "./AudioManager.js";
 import { AssetManager } from "./AssetManager.js";
-import { ROAD_POINTS, DESTINATIONS, JOURNEY_TIME, MODELS, altitudeOf } from "./config.js";
+import { ROAD_POINTS, DESTINATIONS, JOURNEY_TIME, MODELS, PROJECTS, altitudeOf } from "./config.js";
 import { keyframe, clamp, damp, smoothstep, pad2 } from "./utils/math.js";
 import { noiseTexture, asphaltTextures, gravelTexture } from "./utils/textures.js";
 
@@ -64,7 +64,7 @@ export class World {
       terrain.flats.push({ x: x + rx * side * (hw + offset), z: z + rz * side * (hw + offset), r, y: road.pos[i3 + 1] - 0.4, fall });
     };
     site(D.workshop.s, 24, 22, 26);
-    for (const o of [-150, -55, 45, 140]) site(D.ascent.s + o, 7, 5.5, 8);
+    for (const o of PROJECTS.map((_, k) => Math.round((k - (PROJECTS.length - 1) / 2) * 72))) site(D.ascent.s + o, 7, 5.5, 8);
     // destination billboards (left side, angled toward approaching riders) + the great stupa
     const sites = { boards: [] };
     for (const d of this.destinations) {
@@ -186,13 +186,13 @@ export class World {
   showLandmark(d) {
     this.phase = "landmark";
     document.querySelector("[data-titlecard]")?.classList.remove("is-board");
-    this.cam.setCinematic(d.shot, this.landmarkCenter(d), d.id === "ascent" ? this.env.monoliths?.[2]?.normal : null);
+    this.cam.setCinematic(d.shot, this.landmarkCenter(d), d.id === "ascent" ? this.env.monoliths?.[Math.floor(this.env.monoliths.length / 2)]?.normal : null);
   }
 
   landmarkCenter(d) {
     const e = this.env;
     if (d.id === "roots") { const v = this.terrain.village; return new THREE.Vector3(v.x, this.terrain.height(v.x, v.y) + 4, v.y); }
-    if (d.id === "ascent" && e.monoliths?.length) return e.monoliths[2].pos.clone();
+    if (d.id === "ascent" && e.monoliths?.length) return e.monoliths[Math.floor(e.monoliths.length / 2)].pos.clone();
     if (d.id === "crossing" && e.bridgeMid) return e.bridgeMid.clone();
     if (d.id === "workshop" && e.workshop) return e.workshop.holo.position.clone().lerp(this.bike.position, 0.3);
     if (d.id === "summit" && e.boudha) return e.boudha.center.clone();

@@ -1,4 +1,4 @@
-import { PROFILE, EXPERIENCE, SKILLS, PROJECTS, ARCHIVE } from "./config.js";
+import { PROFILE, EXPERIENCE, SKILLS, PROJECTS, ARCHIVE, AI_WORK } from "./config.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (s, el = document) => el.querySelector(s);
@@ -45,13 +45,14 @@ export class PortfolioManager {
           ${x.points.length ? `<ul class="points">${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<ul class="tags">${x.tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></li>`).join("")}</ol>`,
       workshop: `${head(D.workshop)}
         <p class="lede">The stack I reach for. In the world, each one floats around the workshop's core — select a tile to inspect it.</p>
-        <div class="skills">${["Backend", "Frontend", "Infrastructure", "Creative"].map(g => `<section><h3 class="mono sub">${g}</h3><ul>${SKILLS.filter(s => s.group === g).map(s => `<li data-skill="${esc(s.name)}"><strong>${esc(s.name)}</strong><span>${esc(s.desc)}</span></li>`).join("")}</ul></section>`).join("")}</div>`,
+        <div class="skills">${["Backend", "AI", "Infrastructure", "Frontend", "Creative"].map(g => `<section><h3 class="mono sub">${g === "AI" ? "Python & AI" : g}</h3><ul>${SKILLS.filter(s => s.group === g).map(s => `<li data-skill="${esc(s.name)}"><strong>${esc(s.name)}</strong><span>${esc(s.desc)}</span></li>`).join("")}</ul></section>`).join("")}</div>`,
       ascent: `${head(D.ascent)}
-        <p class="lede">Four projects stand along the switchbacks. Ride past them, or open any of them here.</p>
+        <p class="lede">${PROJECTS.length} projects stand along the switchbacks. Ride past them, or open any of them here.</p>
         <div class="projects">${PROJECTS.map((p, i) => `<article class="project"><button class="project__media" data-project="${i}" aria-label="Open ${esc(p.title)} details"><img src="${esc(p.image)}" alt="" loading="lazy" width="1600" height="1000"><span class="mono badge">${esc(p.status)}</span></button>
-          <div><span class="mono kicker">${String(i + 1).padStart(2, "0")} — ${esc(p.category)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p><ul class="tags">${p.stack.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+          <div><span class="mono kicker">${String(i + 1).padStart(2, "0")} — ${esc(p.category)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>${p.ai ? `<p class="ai-note"><span class="mono">AI</span>${esc(p.ai)}</p>` : ""}<ul class="tags">${p.stack.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
           <div class="actions"><button class="pill" data-project="${i}">${icon("plus")}Details</button>${this.links(p)}</div></div></article>`).join("")}</div>
-        <h3 class="mono sub">Open source</h3><ul class="archive">${ARCHIVE.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener"><strong>${esc(a.name)}</strong><span>${esc(a.desc)}</span>${icon("arrow-up-right")}</a></li>`).join("")}</ul>`,
+        <h3 class="mono sub">Where I use AI</h3><ul class="ai-list">${AI_WORK.map(a => `<li><strong>${esc(a.where)}</strong><span>${esc(a.what)}</span></li>`).join("")}</ul>
+        <h3 class="mono sub">More open source</h3><ul class="archive">${ARCHIVE.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener"><strong>${esc(a.name)}</strong><span>${esc(a.desc)}</span>${icon("arrow-up-right")}</a></li>`).join("")}</ul>`,
       summit: `${head(D.summit)}
         <p class="lede">Have a product to build, a technical challenge to solve, or an interesting opportunity? Let's talk.</p>
         <a class="email" href="mailto:${esc(PROFILE.email)}">${esc(PROFILE.email)}${icon("arrow-up-right")}</a>
@@ -98,7 +99,7 @@ export class PortfolioManager {
   openProject(i) {
     const p = PROJECTS[i], dlg = $("[data-project-dialog]"); if (!p || !dlg) return;
     $("[data-pd-img]", dlg).src = p.image; $("[data-pd-cat]", dlg).textContent = p.category; $("[data-pd-title]", dlg).textContent = p.title;
-    $("[data-pd-desc]", dlg).textContent = p.desc;
+    $("[data-pd-desc]", dlg).textContent = p.desc + (p.ai ? ` AI: ${p.ai}` : "");
     $("[data-pd-features]", dlg).innerHTML = p.features.map(f => `<li>${esc(f)}</li>`).join("");
     $("[data-pd-stack]", dlg).innerHTML = p.stack.map(t => `<li>${esc(t)}</li>`).join("");
     $("[data-pd-note]", dlg).textContent = p.note || "";
