@@ -64,15 +64,22 @@ body[data-mode="manual"] [data-tc-continue] { display: none; }
 
 /* touch driving controls */
 .touch { display: none; }
-body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .touch { display: flex; }
+body.is-touch.is-running:not(.panel-open) .touch { display: flex; }
 .touch { position: fixed; z-index: 25; left: 0; right: 0; bottom: calc(18px + var(--safe-b)); padding: 0 var(--pad); justify-content: space-between; align-items: flex-end; pointer-events: none; }
 .touch > div { display: flex; gap: 12px; pointer-events: auto; }
 .touch button { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line-2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .15s, background .2s; }
 .touch button svg { width: 28px; height: 28px; }
 .touch button.is-down { transform: scale(.92); background: rgba(61,123,255,.45); }
 .touch .gas { width: 86px; height: 86px; background: rgba(61,123,255,.28); }
-body.is-touch.is-running[data-mode="manual"]:not(.panel-open) .minimap { bottom: calc(110px + var(--safe-b)); }
+body.is-touch.is-running:not(.panel-open) .minimap { bottom: calc(110px + var(--safe-b)); }
 
 /* while the camera frames the in-world board, the card shrinks to a caption + actions */
 .titlecard.is-board .titlecard__heading, .titlecard.is-board .titlecard__summary { display: none; }
 .titlecard.is-board { bottom: calc(110px + var(--safe-b)); }
+
+/* touch: controls are always available; in guided mode they are dimmed and tapping one switches to free ride */
+.touch button span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7); text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+.touch button { position: relative; }
+body[data-mode="guided"] .touch > div { opacity: .55; }
+.touch__hint { display: none; }
+body.is-touch.is-running[data-mode="guided"]:not(.panel-open) .touch__hint { display: block; position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(112px + var(--safe-b)); padding: 7px 12px; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line); font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
