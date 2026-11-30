@@ -8,6 +8,7 @@ export class InteractionManager {
     this.keys = new Set(); this.touch = { throttle: 0, brake: 0, steer: 0 };
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2(); this.targets = []; this.hovered = null;
     this.boost = 0;
+    this.tilt = { enabled: false, steer: 0, neutral: null };
     this.bindKeys(); this.bindTouch(); this.bindPointer(); this.bindWheel();
   }
 
@@ -51,6 +52,31 @@ export class InteractionManager {
     this.canvas.addEventListener("touchend", () => (sy = null), { passive: true });
   }
 
+  /** Tilt-to-steer with the phone's gyroscope (asks permission on iOS). */
+  async enableTilt() {
+    const DOE = window.DeviceOrientationEvent;
+    if (!DOE) return false;
+    try { if (typeof DOE.requestPermission === "function" && (await DOE.requestPermission()) !== "granted") return false; } catch { return false; }
+    this.tilt.neutral = null;
+    if (!this._onOrient) {
+      this._onOrient = e => {
+        if (e.gamma == null) return;
+        const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+        // portrait: left/right tilt = gamma; landscape: beta (sign depends on rotation)
+        const raw = ang === 90 ? e.beta : ang === -90 || ang === 270 ? -e.beta : e.gamma;
+        if (this.tilt.neutral == null) this.tilt.neutral = raw;
+        let v = (raw - this.tilt.neutral) / 22;
+        if (Math.abs(v) < 0.1) v = 0;
+        this.tilt.steer = clamp(v, -1, 1);
+      };
+      window.addEventListener("deviceorientation", this._onOrient);
+    }
+    this.tilt.enabled = true;
+    return true;
+  }
+  disableTilt() { this.tilt.enabled = false; this.tilt.steer = 0; }
+  recenterTilt() { this.tilt.neutral = null; }
+
   bindWheel() {
     this.canvas.addEventListener("wheel", e => { if (this.h.isOrbit?.()) return; this.boost = clamp(this.boost + e.deltaY * 0.02, -18, 26); }, { passive: true });
   }
@@ -78,7 +104,7 @@ export class InteractionManager {
     const k = this.keys, t = this.touch;
     const throttle = Math.max(k.has("w") || k.has("arrowup") ? 1 : 0, t.throttle);
     const brake = Math.max(k.has("s") || k.has("arrowdown") || k.has(" ") ? 1 : 0, t.brake);
-    const steer = clamp((k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0) + t.steer, -1, 1);
+    const steer = clamp((k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0) + t.steer + (this.tilt.enabled ? this.tilt.steer : 0), -1, 1);
     return { throttle, brake, steer };
   }
 

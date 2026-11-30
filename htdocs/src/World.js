@@ -187,6 +187,10 @@ export class World {
     this.phase = "landmark";
     document.querySelector("[data-titlecard]")?.classList.remove("is-board");
     this.cam.setCinematic(d.shot, this.landmarkCenter(d), d.id === "ascent" ? this.env.monoliths?.[Math.floor(this.env.monoliths.length / 2)]?.normal : null);
+    if (d.id === "summit" && !this.yetiSeen) {
+      this.yetiSeen = true;
+      setTimeout(() => { if (this.env.animals?.yetiMoment(this.sm.camera.position)) this.ui.toast("Was that… a yeti? 👣  Legends walk these heights."); }, 2500);
+    }
   }
 
   landmarkCenter(d) {

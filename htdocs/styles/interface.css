@@ -166,3 +166,9 @@ body[data-mode="manual"] .tool--mode::before { background: var(--blue-2); }
 .ai-list { display: grid; gap: 8px; }
 .ai-list li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(143,179,255,.22); background: rgba(61,123,255,.06); }
 .ai-list strong { font-size: 15px; } .ai-list span { color: var(--soft); font-size: 13.5px; }
+
+/* panel footer: always-visible way back to the ride */
+.panel__scroll { height: calc(100% - 78px); }
+.panel__foot { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; display: flex; gap: 10px; align-items: center; padding: 0 clamp(18px, 3vw, 40px); border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(9,11,15,.6), rgba(9,11,15,.95)); border-radius: 0 0 26px 26px; }
+.panel__foot .btn { height: 46px; padding: 0 18px; font-size: 11.5px; flex: 1 1 auto; justify-content: center; }
+@media (max-width: 720px) { .panel__foot { border-radius: 0 0 24px 24px; padding: 0 14px calc(var(--safe-b)); } .panel__foot .btn { padding: 0 10px; font-size: 10.5px; } }

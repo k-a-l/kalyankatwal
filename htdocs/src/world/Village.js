@@ -21,9 +21,9 @@ export function buildVillage(env) {
   // --- landmark positions (relative to the road through the village)
   const sV = road.sOf(V.x, V.y);
   const at = (ds, lat) => { const i = Math.max(0, Math.min(road.n - 1, sV + ds)), i3 = i * 3; return new THREE.Vector3(road.pos[i3] + road.right[i3] * lat, 0, road.pos[i3 + 2] + road.right[i3 + 2] * lat); };
-  const templePos = at(-25, 24), stupaPos = at(55, -48), teaPos = at(-70, -10.5), chautaraPos = at(20, 15);
-  for (const p of [templePos, stupaPos, teaPos, chautaraPos]) p.y = terrain.height(p.x, p.z);
-  placed.push({ x: templePos.x, z: templePos.z, r: 13 }, { x: stupaPos.x, z: stupaPos.z, r: 16 }, { x: teaPos.x, z: teaPos.z, r: 6 }, { x: chautaraPos.x, z: chautaraPos.z, r: 7 });
+  const templePos = at(-25, 24), stupaPos = at(55, -48), teaPos = at(-70, -10.5), chautaraPos = at(20, 15), shikharaPos = at(-5, -24), dharaPos = at(-60, 17);
+  for (const p of [templePos, stupaPos, teaPos, chautaraPos, shikharaPos, dharaPos]) p.y = terrain.height(p.x, p.z);
+  placed.push({ x: templePos.x, z: templePos.z, r: 13 }, { x: stupaPos.x, z: stupaPos.z, r: 16 }, { x: teaPos.x, z: teaPos.z, r: 6 }, { x: chautaraPos.x, z: chautaraPos.z, r: 7 }, { x: shikharaPos.x, z: shikharaPos.z, r: 9 }, { x: dharaPos.x, z: dharaPos.z, r: 6 });
   env.vegetation.exclude(templePos.x, templePos.z, 16); env.vegetation.exclude(stupaPos.x, stupaPos.z, 20); env.vegetation.exclude(chautaraPos.x, chautaraPos.z, 6);
 
   // --- houses on the terraces
@@ -128,7 +128,7 @@ export function buildVillage(env) {
   const group = B.build(mats);
   group.name = "village";
   env.group.add(group);
-  env.villageAnchors = { templePos, stupaPos, teaPos, chautaraPos };
+  env.villageAnchors = { templePos, stupaPos, teaPos, chautaraPos, shikharaPos, dharaPos };
   return group;
 }
 

@@ -6,6 +6,8 @@ import { Water } from "./world/Water.js";
 import { buildPrayerFlags } from "./world/PrayerFlags.js";
 import { Atmosphere } from "./world/Atmosphere.js";
 import { buildBoards, buildBoudha } from "./world/Landmarks.js";
+import { Culture } from "./world/Culture.js";
+import { Animals } from "./world/Animals.js";
 import { surfaceTextures, stupaEyesTexture } from "./utils/textures.js";
 
 /** Builds and animates everything that lives on the terrain. */
@@ -32,6 +34,7 @@ export class EnvironmentSystem {
     if (this.summitCenter) this.vegetation.exclude(this.summitCenter.x, this.summitCenter.z, 70);
     buildRoadside(this); yield 0.27;
     buildBoards(this, this.sites.boards); buildBoudha(this, this.sites.boudha.center, this.sites.boudha.yaw); yield 0.29;
+    this.culture = new Culture(this); this.animals = new Animals(this); yield 0.31;
     this.water = new Water(this); yield 0.3;
     this.flags = buildPrayerFlags(this); yield 0.33;
     this.atmosphere = new Atmosphere(this, this.noiseTex, this.preset); yield 0.36;
@@ -43,6 +46,8 @@ export class EnvironmentSystem {
     this.vegetation.update(dt, time, camPos, 0.7 + weather.cloud * 0.6 + weather.rain * 0.8);
     this.water?.update(dt, time);
     this.flags?.update(time);
+    this.culture?.update(dt, time, camPos);
+    this.animals?.update(dt, time, camPos);
     this.atmosphere?.update(dt, time, light, colors.sun, colors.sky, colors.fog, weather);
     this.mats.glow.emissiveIntensity = light.night * 2.2 + light.golden * 0.2;
     this.mats.lamp.emissiveIntensity = 0.6 + light.night * 2.5;
@@ -57,9 +62,12 @@ export class EnvironmentSystem {
         t.material.opacity = t.userData.hover ? 1 : 0.86;
       });
     }
+    if (this.boardTime) this.boardTime.value = time;
     for (const b of this.boards || []) {
-      const target = b.screen.userData.hover ? 1.0 : 0.5 + light.night * 0.7;
-      b.screen.material.emissiveIntensity += (target - b.screen.material.emissiveIntensity) * 0.1;
+      const u = b.screen.userData;
+      b.screen.position.y = u.baseY + Math.sin(time * 0.9 + u.phase) * 0.18;
+      const s = u.hover ? 1.04 : 1; b.screen.scale.setScalar(b.screen.scale.x + (s - b.screen.scale.x) * 0.12);
+      b.ring.rotation.z = time * 0.6 + u.phase; b.ring.position.y = b.center.y - 4.9 + Math.sin(time * 1.4 + u.phase) * 0.25;
     }
     for (const m of this.monoliths || []) {
       const target = m.screen.userData.hover ? 1.0 : 0.55 + light.night * 0.6;

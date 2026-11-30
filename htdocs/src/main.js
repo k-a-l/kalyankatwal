@@ -41,6 +41,8 @@ const ui = {
     if (a === "start") { world.portfolio.close(); if (world.state === "intro") begin(); else { world.setMode("guided"); world.depart(); } }
     if (a === "map") { world.portfolio.close(); ui.openMap(); }
     if (a === "restart") world.restart();
+    if (a === "ride") { world.portfolio.close(); if (world.bike.mode === "guided" && world.arrived) world.depart(); ui.toast(world.bike.mode === "guided" ? "Back on the road" : "Free ride · use the controls"); }
+    if (a.startsWith("next:")) world.travel(a.slice(5), { open: true });
   },
 };
 
@@ -118,6 +120,16 @@ function bindUI() {
   $("[data-tc-continue]").addEventListener("click", () => { world.portfolio.close(); if (world.bike.mode !== "guided") world.setMode("guided"); world.depart(); });
   $("[data-tc-restart]").addEventListener("click", () => world.restart());
   $("[data-prompt]").addEventListener("click", () => world.explore());
+  // tilt-to-steer (gyroscope) on phones
+  const tiltBtn = $("[data-tilt]");
+  tiltBtn?.addEventListener("click", async () => {
+    if (world.input.tilt.enabled) { world.input.disableTilt(); tiltBtn.setAttribute("aria-pressed", "false"); document.body.classList.remove("tilt-on"); ui.toast("Tilt steering off"); return; }
+    const ok = await world.input.enableTilt();
+    if (!ok) { ui.toast("Tilt isn't available — use the arrows"); return; }
+    tiltBtn.setAttribute("aria-pressed", "true"); document.body.classList.add("tilt-on");
+    if (world.bike.mode !== "manual") world.setMode("manual");
+    ui.toast("Tilt your phone to steer · hold Gas to ride");
+  });
   // settings
   $("[data-set=quality]").addEventListener("change", e => { perf.set(e.target.value); $("[data-quality-current]").textContent = `${perf.mode} (${perf.presetName})`; ui.toast(`Graphics · ${perf.presetName}`); });
   $("[data-set=time]").addEventListener("change", e => (world.settings.time = e.target.value));

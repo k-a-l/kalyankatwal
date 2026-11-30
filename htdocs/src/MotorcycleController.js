@@ -12,6 +12,22 @@ function mesh(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
   const m = new THREE.Mesh(geo, mat); m.position.set(...pos); m.rotation.set(...rot); m.scale.set(...scale); m.castShadow = true; m.receiveShadow = true; return m;
 }
 
+function shock(mats, top, bot) {
+  const g = new THREE.Group(), len = top.distanceTo(bot);
+  const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120; pts.push(new THREE.Vector3(Math.cos(a * Math.PI * 18) * 0.032, Math.sin(a * Math.PI * 18) * 0.032, -len / 2 + 0.05 + a * (len - 0.12))); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 240, 0.006, 5, false), mats.spring));
+  g.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 10), mats.chrome, [0, 0, 0], [Math.PI / 2, 0, 0]));
+  g.add(mesh(new THREE.CylinderGeometry(0.028, 0.028, len * 0.45, 12), mats.dark, [0, 0, -len * 0.22], [Math.PI / 2, 0, 0]));
+  g.position.copy(top).lerp(bot, 0.5); g.lookAt(bot); return g;
+}
+function plateTexture() {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 160; const x = c.getContext("2d");
+  x.fillStyle = "#b3201b"; x.fillRect(0, 0, 256, 160); x.strokeStyle = "#f4efe6"; x.lineWidth = 6; x.strokeRect(6, 6, 244, 148);
+  x.fillStyle = "#f4efe6"; x.textAlign = "center"; x.font = "bold 50px 'Noto Sans Devanagari', 'Mangal', sans-serif";
+  x.fillText("बा ९९ प", 128, 68); x.fillText("२०२६", 128, 130);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 function buildWheel(radius, mats, front) {
   const g = new THREE.Group();
   const tire = mesh(new THREE.TorusGeometry(radius - 0.055, 0.058, 14, 48), mats.rubber); tire.rotation.y = Math.PI / 2; g.add(tire);
@@ -56,7 +72,10 @@ export function buildMotorcycle() {
     head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1d6, emissiveIntensity: 0.4 }),
     tail: new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2a1a, emissiveIntensity: 0.6 }),
     amber: new THREE.MeshStandardMaterial({ color: 0x4a2a00, emissive: 0xff9a1a, emissiveIntensity: 0.2 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.6 }),
+    plate: new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.6 }),
+    spring: new THREE.MeshStandardMaterial({ color: 0xd8a21c, metalness: 0.7, roughness: 0.35 }),
+    chain: new THREE.MeshStandardMaterial({ color: 0x5a5d63, metalness: 0.9, roughness: 0.4 }),
+    caliper: new THREE.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.4, roughness: 0.4 }),
     // rider
     jacket: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.8 }),
     jacketAccent: new THREE.MeshStandardMaterial({ color: 0x3d7bff, roughness: 0.6 }),
@@ -100,7 +119,7 @@ export function buildMotorcycle() {
   body.add(tube([[0, 0.98, -0.48], [0, 0.65, -0.42], [0, 0.32, -0.25], [0, 0.26, 0.05], [0, 0.4, 0.2]], 0.028, mats.frame));
   for (const x of [-0.12, 0.12]) {
     body.add(tube([[x, 0.42, 0.18], [x, 0.38, 0.45], [x * 0.9, 0.34, 0.72]], 0.026, mats.frame));       // swingarm
-    body.add(tube([[x * 0.8, 0.88, 0.25], [x, 0.6, 0.5], [x * 0.9, 0.36, 0.7]], 0.018, mats.dark));     // shock
+    body.add(shock(mats, new THREE.Vector3(x * 0.85, 0.86, 0.3), new THREE.Vector3(x * 0.95, 0.42, 0.62)));   // coil-over shock
     body.add(tube([[x * 1.6, 0.95, -0.42], [x * 2.6, 0.72, -0.3], [x * 2.3, 0.45, -0.1], [x, 0.3, 0.0]], 0.014, mats.dark)); // crash bars
   }
   // fuel tank + side panels
@@ -129,6 +148,21 @@ export function buildMotorcycle() {
   }
   body.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.42, 14), mats.pack, [0, 1.05, 0.74], [0, 0, Math.PI / 2])); // duffel on rack
   for (const x of [-0.18, 0.18]) body.add(mesh(new THREE.BoxGeometry(0.1, 0.02, 0.05), mats.dark, [x, 0.4, 0.05]));   // pegs
+
+  // ---- mechanical detail: chain drive, calipers, gaiters, sump guard, grab rail ----
+  const front = new THREE.Vector3(0.09, 0.38, 0.0), rear = new THREE.Vector3(0.09, 0.34, 0.72);
+  body.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), mats.dark, [0.09, 0.38, 0.0], [0, 0, Math.PI / 2])); // front sprocket
+  for (const dy of [0.075, -0.075]) { const a = front.clone().setY(front.y + dy * 0.6), b = rear.clone().setY(rear.y + dy); const len = a.distanceTo(b);
+    const c = mesh(new THREE.BoxGeometry(0.012, 0.012, len), mats.chain); c.position.copy(a).lerp(b, 0.5); c.lookAt(b); body.add(c); }
+  body.add(mesh(new THREE.BoxGeometry(0.02, 0.07, 0.6), mats.dark, [0.11, 0.38, 0.36], [0.06, 0, 0]));          // chain guard
+  forkLower.add(mesh(new THREE.BoxGeometry(0.04, 0.09, 0.07), mats.caliper, [0.1, -0.64, 0.05], [0.45, 0, 0])); // front caliper
+  rearWheel.add(mesh(new THREE.BoxGeometry(0.035, 0.07, 0.06), mats.caliper, [-0.085, 0.08, 0.06]));          // rear caliper
+  for (const x of [-0.1, 0.1]) for (let k = 0; k < 5; k++) steer.add(mesh(new THREE.TorusGeometry(0.03, 0.009, 6, 14), mats.rubber, [x, -0.36 - k * 0.022, 0], [Math.PI / 2, 0, 0])); // fork gaiters
+  body.add(mesh(new THREE.BoxGeometry(0.3, 0.02, 0.42), mats.alu, [0, 0.27, -0.1], [-0.08, 0, 0]));            // sump guard
+  body.add(mesh(new THREE.BoxGeometry(0.3, 0.12, 0.02), mats.alu, [0, 0.33, -0.32], [0.6, 0, 0]));
+  body.add(tube([[-0.17, 0.92, 0.55], [-0.18, 0.96, 0.9], [0, 0.98, 1.0], [0.18, 0.96, 0.9], [0.17, 0.92, 0.55]], 0.012, mats.frame)); // grab rail
+  body.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 12), mats.dark, [-0.13, 0.55, -0.05], [0, 0, Math.PI / 2])); // clutch cover
+  body.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 14), mats.paint2, [-0.1, 0.68, 0.25], [0, 0, Math.PI / 2])); // air box cap
 
   // ---- rider ----
   const rider = new THREE.Group(); rider.position.set(0, 0, 0); body.add(rider);

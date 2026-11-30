@@ -1,7 +1,7 @@
 /* Quality presets, device detection and runtime adaptation. */
 
 export const PRESETS = {
-  low: { name: "low", maxDpr: 1, shadows: 0, post: false, bloom: false, msaa: 0, msaaNative: true, vegetation: 0.32, grass: 0, drawDistance: 5200, particles: 0.35, clouds: 10, shafts: false, transmission: false },
+  low: { name: "low", maxDpr: 2, shadows: 0, post: false, bloom: false, msaa: 0, msaaNative: true, vegetation: 0.32, grass: 0, drawDistance: 5200, particles: 0.35, clouds: 10, shafts: false, transmission: false },
   medium: { name: "medium", maxDpr: 1.5, shadows: 1024, post: true, bloom: false, msaa: 2, msaaNative: false, vegetation: 0.62, grass: 0.45, drawDistance: 7500, particles: 0.7, clouds: 22, shafts: true, transmission: false },
   high: { name: "high", maxDpr: 2, shadows: 2048, post: true, bloom: true, msaa: 4, msaaNative: false, vegetation: 1, grass: 1, drawDistance: 11000, particles: 1, clouds: 34, shafts: true, transmission: true },
 };

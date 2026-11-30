@@ -70,7 +70,7 @@
   .tool--mode { white-space: nowrap; font-size: 9.5px; letter-spacing: .1em; padding: 0 11px; }
   body.is-touch.is-running .telemetry, body.is-touch.is-running .progress { display: none; }
   body.is-touch.is-running .prompt { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; }
-  body.is-touch.is-running .titlecard { bottom: calc(132px + var(--safe-b)); right: var(--pad); }
+  body.is-touch.is-running .titlecard { bottom: calc(200px + var(--safe-b)); right: var(--pad); }
   body.is-touch.is-running .titlecard__heading { font-size: clamp(30px, 9vw, 44px); }
   body.is-touch.is-running[data-mode="manual"] .titlecard__summary { display: none; }
   body.is-touch.is-running:not(.panel-open) .minimap { bottom: auto; top: calc(116px + env(safe-area-inset-top, 0px)); left: auto; right: var(--pad); width: 88px; height: 88px; }

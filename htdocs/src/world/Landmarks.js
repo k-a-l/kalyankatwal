@@ -25,14 +25,18 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcT
 export function boardTexture(d) {
   const W = 2048, H = 1152, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d"), C = boardContent(d.id);
-  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#0e1622"); bg.addColorStop(0.6, "#0a0d13"); bg.addColorStop(1, "#141b29");
+  // frosted glass: translucent, rounded, with a faint grid and a cool glow
+  roundRect(g, 6, 6, W - 12, H - 12, 64); g.save(); g.clip();
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "rgba(14,24,40,0.86)"); bg.addColorStop(0.6, "rgba(8,12,20,0.8)"); bg.addColorStop(1, "rgba(20,30,52,0.86)");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.strokeStyle = "rgba(255,255,255,0.04)"; g.lineWidth = 2;
+  g.strokeStyle = "rgba(143,179,255,0.06)"; g.lineWidth = 2;
   for (let x = 0; x < W; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
   for (let y = 0; y < H; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  const glow = g.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, W * 0.6); glow.addColorStop(0, "rgba(61,123,255,0.28)"); glow.addColorStop(1, "rgba(61,123,255,0)");
+  const glow = g.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, W * 0.6); glow.addColorStop(0, "rgba(61,123,255,0.3)"); glow.addColorStop(1, "rgba(61,123,255,0)");
   g.fillStyle = glow; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#f4c45f"; g.fillRect(0, 0, 18, H);
+  g.restore();
+  roundRect(g, 6, 6, W - 12, H - 12, 64); g.strokeStyle = "rgba(244,196,95,0.9)"; g.lineWidth = 8; g.stroke();
+  g.fillStyle = "#f4c45f"; g.fillRect(60, 110, 10, 230);
   const L = 120;
   g.fillStyle = "#f4c45f"; g.font = "600 46px 'JetBrains Mono', monospace";
   g.fillText(`${d.index} — ${d.name.toUpperCase()} · ${C.label.toUpperCase()}`, L, 150);
@@ -57,36 +61,76 @@ export function boardTexture(d) {
     }
   }
   g.fillStyle = "rgba(143,179,255,0.95)"; g.font = "600 40px 'JetBrains Mono', monospace";
-  g.fillText("CLICK THE BOARD FOR FULL DETAILS  ↗", L, H - 90);
+  g.fillText("TAP / CLICK FOR FULL DETAILS  ↗", L, H - 90);
   g.fillStyle = "rgba(255,255,255,0.45)"; g.textAlign = "right"; g.fillText("KK. · BEYOND THE HORIZON", W - 80, H - 90);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
 
-/** Big roadside boards, one per destination. sites: [{ dest, pos, yaw, normal }] */
+function mandalaTexture() {
+  const S = 512, c = document.createElement("canvas"); c.width = c.height = S;
+  const g = c.getContext("2d"), cx = S / 2;
+  g.fillStyle = "#3a3631"; g.fillRect(0, 0, S, S);
+  g.strokeStyle = "#f4c45f"; g.lineWidth = 4;
+  for (const r of [240, 200, 150, 90, 40]) { g.beginPath(); g.arc(cx, cx, r, 0, 7); g.stroke(); }
+  for (let k = 0; k < 8; k++) { // lotus petals
+    const a = (k / 8) * Math.PI * 2; g.save(); g.translate(cx, cx); g.rotate(a);
+    g.beginPath(); g.moveTo(0, -95); g.quadraticCurveTo(38, -150, 0, -196); g.quadraticCurveTo(-38, -150, 0, -95); g.stroke(); g.restore();
+  }
+  g.strokeRect(cx - 120, cx - 120, 240, 240);
+  for (let k = 0; k < 4; k++) { g.save(); g.translate(cx, cx); g.rotate((k * Math.PI) / 2); g.strokeRect(-26, -150, 52, 30); g.restore(); } // gates
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/**
+ * Holo-shrines: one per destination. A carved stone plinth with a glowing mandala,
+ * a slowly turning light ring, and a floating translucent glass panel that carries
+ * the portfolio content. Tap/click the panel for full details.
+ */
 export function buildBoards(env, sites) {
   const { terrain, mats } = env, B = new Builder();
   env.boards = [];
-  const W = 14, H = 7.875;
+  const W = 13, H = 7.3;
+  const mandala = mandalaTexture();
+  const plinthTop = new THREE.MeshStandardMaterial({ map: mandala, emissive: 0xf4c45f, emissiveMap: mandala, emissiveIntensity: 0.6, roughness: 0.8 });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xf4c45f, transparent: true, opacity: 0.85 });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x8fb3ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const uTime = { value: 0 };
+  env.boardTime = uTime;
   for (const site of sites) {
     const { dest, pos, yaw } = site;
     const gy = terrain.height(pos.x, pos.z);
     const m = B.mat(null, pos.x, gy, pos.z, 0, yaw, 0);
-    // two steel columns on concrete footings, a frame and a walkway
-    for (const sx of [-4.6, 4.6]) { B.box("concrete", m, 1.4, 1.2, 1.4, sx, 0.3, -0.3); B.box("steel", m, 0.5, 5.2, 0.5, sx, 2.9, -0.3); }
-    B.box("steel", m, W + 0.6, H + 0.6, 0.45, 0, 5.2 + H / 2, -0.32);
-    B.box("steel", m, W + 0.4, 0.15, 1.2, 0, 5.1, 0.2);
-    for (const lx of [-4.5, 0, 4.5]) B.box("lamp", m, 0.7, 0.18, 0.4, lx, 5.4 + H + 0.25, 0.6);
+    // stepped stone plinth (like a temple base)
+    B.add("stone", new THREE.CylinderGeometry(3.6, 3.9, 0.6, 8), B.mat(m, 0, 0.3, 0, 0, Math.PI / 8, 0));
+    B.add("stone", new THREE.CylinderGeometry(3.0, 3.2, 0.5, 8), B.mat(m, 0, 0.85, 0, 0, Math.PI / 8, 0));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(2.9, 48), plinthTop); top.rotation.x = -Math.PI / 2; top.position.set(0, 1.11, 0); top.applyMatrix4(m); env.group.add(top);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.05, 8, 96), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(pos.x, gy + 1.5, pos.z); env.group.add(ring);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 1.6, 2.3, 24, 1, true), beamMat); beam.position.set(0, 2.3, 0); beam.applyMatrix4(m); env.group.add(beam);
+    // floating glass panel
     const tex = boardTexture(dest);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.5, metalness: 0 }));
-    screen.applyMatrix4(B.mat(m, 0, 5.2 + H / 2, -0.07));
-    screen.userData = { interactive: true, kind: "board", dest: dest.id };
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = uTime;
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uTime;")
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          float scan = 0.94 + 0.06 * sin(vMapUv.y * 900.0 - uTime * 4.0);
+          float sweep = smoothstep(0.0, 0.04, abs(fract(vMapUv.y - uTime * 0.08) - 0.5) - 0.46);
+          diffuseColor.rgb *= scan * 1.35;
+          diffuseColor.rgb += vec3(0.25, 0.35, 0.6) * (1.0 - sweep) * 0.25 * diffuseColor.a;`);
+    };
+    mat.customProgramCacheKey = () => "kk-holo";
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    const baseY = 1.1 + 1.5 + H / 2;
+    screen.applyMatrix4(B.mat(m, 0, baseY, 0));
+    screen.renderOrder = 5;
+    screen.userData = { interactive: true, kind: "board", dest: dest.id, baseY: screen.position.y, phase: Math.random() * 6 };
     env.group.add(screen); env.interactive.push(screen);
-    const center = new THREE.Vector3(0, 5.2 + H / 2, 0).applyMatrix4(m);
-    env.boards.push({ dest: dest.id, screen, center, normal: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
+    const center = screen.position.clone();
+    env.boards.push({ dest: dest.id, screen, ring, center, normal: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)) });
     env.vegetation.exclude(pos.x, pos.z, 10);
   }
-  const g = B.build(mats); g.name = "boards"; env.group.add(g);
+  const g = B.build(mats); g.name = "holo-shrines"; env.group.add(g);
 }
 
 /* =========================================================

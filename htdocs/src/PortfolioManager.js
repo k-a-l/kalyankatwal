@@ -61,9 +61,11 @@ export class PortfolioManager {
         <p class="mono status"><span class="dot"></span>${esc(PROFILE.availability)} · ${esc(PROFILE.location)}</p>
         <div class="actions"><button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride it again</button><a class="btn btn--ghost" href="classic/">${icon("layout")}Classic site</a></div>`,
     };
-    this.root.innerHTML = this.dest.map(d => `<article class="panel" id="panel-${d.id}" data-panel="${d.id}" aria-labelledby="panel-title-${d.id}" tabindex="-1">
+    this.root.innerHTML = this.dest.map((d, i) => { const nx = this.dest[i + 1];
+      return `<article class="panel" id="panel-${d.id}" data-panel="${d.id}" aria-labelledby="panel-title-${d.id}" tabindex="-1">
       <button class="panel__close" data-close aria-label="Close ${esc(d.name)}">${icon("x")}</button>
-      <div class="panel__scroll">${html[d.id].replace('<h2 class="panel__title">', `<h2 class="panel__title" id="panel-title-${d.id}">`)}</div></article>`).join("");
+      <div class="panel__scroll">${html[d.id].replace('<h2 class="panel__title">', `<h2 class="panel__title" id="panel-title-${d.id}">`)}</div>
+      <footer class="panel__foot"><button class="btn btn--solid" data-action="ride">${icon("bike")}Back to the ride</button>${nx ? `<button class="btn btn--ghost" data-action="next:${nx.id}">Next · ${esc(nx.name)}${icon("arrow-right")}</button>` : `<button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride again</button>`}</footer></article>`; }).join("");
     window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
   }
 
