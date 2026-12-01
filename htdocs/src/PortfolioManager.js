@@ -65,7 +65,7 @@ export class PortfolioManager {
       return `<article class="panel" id="panel-${d.id}" data-panel="${d.id}" aria-labelledby="panel-title-${d.id}" tabindex="-1">
       <button class="panel__close" data-close aria-label="Close ${esc(d.name)}">${icon("x")}</button>
       <div class="panel__scroll">${html[d.id].replace('<h2 class="panel__title">', `<h2 class="panel__title" id="panel-title-${d.id}">`)}</div>
-      <footer class="panel__foot"><button class="btn btn--solid" data-action="ride">${icon("bike")}Back to the ride</button>${nx ? `<button class="btn btn--ghost" data-action="next:${nx.id}">Next · ${esc(nx.name)}${icon("arrow-right")}</button>` : `<button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride again</button>`}</footer></article>`; }).join("");
+      <footer class="panel__foot"><button class="btn btn--solid" data-action="ride">${icon("bike")}Continue ride</button>${nx ? `<button class="btn btn--ghost" data-action="next:${nx.id}">${icon("skip-forward")}Skip to · ${esc(nx.name)}</button>` : `<button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride again</button>`}</footer></article>`; }).join("");
     window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
   }
 

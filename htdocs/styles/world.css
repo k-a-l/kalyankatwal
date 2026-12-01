@@ -89,3 +89,19 @@ body.is-touch.is-running[data-mode="guided"]:not(.panel-open) .touch__hint { dis
 .touch__tilt span { position: static !important; color: #fff !important; }
 .touch__tilt[aria-pressed="true"] { background: rgba(244,196,95,.3) !important; border-color: #f4c45f !important; }
 body.tilt-on .touch__steer { opacity: 0; pointer-events: none; }
+
+/* skip-the-ride button: jump to the next stop and see its info */
+.skipride { display: none; }
+body.is-running:not(.panel-open) .skipride:not([hidden]) { display: inline-flex; position: fixed; z-index: 24; left: 50%; transform: translateX(-50%); bottom: calc(var(--pad) + 18px + var(--safe-b)); align-items: center; gap: 10px; height: 46px; padding: 0 18px 0 14px; border-radius: 999px; border: 1px solid rgba(212,162,60,.55); background: rgba(9,11,15,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.35); transition: background .2s, border-color .2s, transform .2s; }
+.skipride svg { width: 17px; height: 17px; color: var(--gold); }
+.skipride b { font-weight: 600; color: var(--gold); letter-spacing: .08em; }
+.skipride b::before { content: "· "; color: rgba(255,255,255,.5); }
+.skipride:hover, .skipride:focus-visible { background: rgba(212,162,60,.22); border-color: var(--gold); }
+.skipride:active { transform: translateX(-50%) scale(.97); }
+/* phones: sits above the left / right steering buttons */
+body.is-touch.is-running:not(.panel-open) .skipride:not([hidden]) { left: calc(12px + var(--safe-l, 0px)); transform: none; bottom: calc(104px + var(--safe-b)); height: 44px; padding: 0 14px 0 12px; font-size: 9.5px; gap: 7px; max-width: calc(50vw - 20px); }
+body.is-touch .skipride .skipride__label { display: none; }
+body.is-touch .skipride b::before { content: "Skip · "; color: #fff; }
+body.is-touch .skipride b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.is-touch.is-running .touch__hint { display: none !important; }
+.hud > .tooltip, .hud > .toast, .hud > .touch__hint { pointer-events: none !important; }

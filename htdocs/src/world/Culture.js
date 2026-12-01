@@ -145,7 +145,7 @@ export class Culture {
     }
 
     // ---------- Nepal flags at the origin and the summit ----------
-    this.flagPole(B, at(D.origin.s + 6, -(halfW(D.origin.s) + 4)), 9);
+    this.flagPole(B, at(D.origin.s + 4, halfW(D.origin.s) + 5), 9);
     if (env.boudha) { const c = env.boudha.center; for (const a of [0.6, 2.2]) this.flagPole(B, new THREE.Vector3(c.x + Math.cos(a) * 30, 0, c.z + Math.sin(a) * 30).setY(terrain.height(c.x + Math.cos(a) * 30, c.z + Math.sin(a) * 30)), 10); }
 
     const built = B.build(mats); built.name = "culture-static"; this.group.add(built);

@@ -98,6 +98,7 @@ export class World {
 
     // --- bike, camera, input, UI
     this.bike = new MotorcycleController(road, sm.scene);
+    this.bike.teleport(this.destinations[0].s); // the journey starts at the first stop
     this.bike.teleport(startS);
     const gltf = MODELS.motorcycle ? await assets.optionalModel(MODELS.motorcycle) : null;
     if (gltf) this.bike.useModel(gltf);
@@ -145,7 +146,23 @@ export class World {
     this.state = "running";
     this.setMode("guided");
     this.cam.setMode("chase"); this.cam.autoDirect(true); this.cam.blend = 0;
-    this.nextStop();
+    // the ride begins AT the first stop: show its info straight away instead of rolling up to it
+    const first = this.destinations[0];
+    if (Math.abs(this.bike.s - first.s) > 2) { this.bike.teleport(first.s); this.update(0.016, true); this.cam.snap(); }
+    this.bike.stopAt = first.s; this.arrive(first); this.cam.update(0.016, this.time || 0); this.cam.snap();
+  }
+
+  /** Next stop after where we are now (or after the stop we are parked at). */
+  nextDest() {
+    const s = this.arrived ? this.arrived.s : this.bike.s;
+    return this.destinations.find(d => d.s > s + 8) || null;
+  }
+  /** Skip the ride: jump to the next stop and show its info. */
+  async skipNext() {
+    const nx = this.nextDest(); if (!nx || this._skipping) return;
+    this._skipping = true;
+    try { this.portfolio.close(); if (this.bike.mode !== "guided") this.setMode("guided"); await this.travel(nx.id); }
+    finally { this._skipping = false; }
   }
 
   setMode(m) {
@@ -165,7 +182,7 @@ export class World {
   }
 
   arrive(d) {
-    this.arrived = d; this.dwell = 15; this.phase = "board";
+    d.engaged = false; this.arrived = d; this.dwell = 15; this.phase = "board";
     this.map.discover(d.id); this.portfolio.setActiveNav(d.id);
     this.showBoard(d);
     this.portfolio.showTitle(d, { last: d.id === "summit" });
@@ -179,7 +196,8 @@ export class World {
     const aspect = innerWidth / innerHeight, wide = aspect > 1.15;
     // fit the 14 m board to the screen width on any device
     const radius = Math.min(52, Math.max(18, (wide ? 9.5 : 8) / (Math.tan((45 * Math.PI) / 360) * aspect)));
-    this.cam.setCinematic({ kind: "front", radius, height: wide ? -1.0 : 1.5, speed: 0.04, shift: wide ? -4.6 : 0 }, b.center, b.normal);
+    // on tall phone screens aim below the board so it sits in the upper half, clear of the title card and controls
+    this.cam.setCinematic({ kind: "front", radius, height: wide ? -1.0 : 1.5, speed: 0.04, shift: wide ? -4.6 : 0, lookY: aspect < 0.8 ? -6.5 : 0.3 }, b.center, b.normal);
     document.querySelector("[data-titlecard]")?.classList.add("is-board");
   }
   /** Shot 2: the landmark itself. */
@@ -225,7 +243,8 @@ export class World {
     { const i3 = Math.floor(d.s) * 3; this.terrain.forceAround(this.road.pos[i3], this.road.pos[i3 + 2]); }
     this.update(0.016, true); this.cam.snap();
     this.arrive(d);
-    this.cam.blend = 1; this.cam.update(0.5, this.time);
+    this.cam.update(0.016, this.time); this.cam.snap(); // cut straight to the board shot
+    this.cam.blend = 1;
     await this.ui.veil(false);
     if (open) this.portfolio.open(d.id);
   }
@@ -275,10 +294,11 @@ export class World {
     // guided arrivals & departures
     if (this.state === "running" && bike.mode === "guided") {
       if (!this.arrived && bike.stopAt != null && Math.abs(bike.s - bike.stopAt) < 2 && Math.abs(bike.v) < 0.8) this.arrive(this.destinations.find(d => d.s === bike.stopAt));
+      if (this.arrived && this.portfolio.openId) this.arrived.engaged = true; // they read the details → wait for "Continue ride"
       if (this.arrived && !this.portfolio.openId) {
         this.dwell -= dt;
         if (this.phase === "board" && this.dwell < 8) this.showLandmark(this.arrived);
-        if (this.dwell <= 0 && this.arrived.id !== "summit") this.depart();
+        if (this.dwell <= 0 && this.arrived.id !== "summit" && !this.arrived.engaged) this.depart();
       }
       if (this.input.boost > 6 && this.arrived && this.arrived.id !== "summit") this.depart();
     }
@@ -287,6 +307,7 @@ export class World {
       if (this._prompted !== near.id) { this._prompted = near.id; this.portfolio.showPrompt(`Open ${near.name}`, this.perf.isTouch ? "TAP" : "E"); this.portfolio.showTitle(near, { last: near.id === "summit" }); this.map.discover(near.id); this.portfolio.setActiveNav(near.id); }
     } else if (this._prompted) { this._prompted = null; this.portfolio.hidePrompt(); if (bike.mode === "manual") this.portfolio.hideTitle(); }
     if (near) this.activeDest = near.id;
+    if (this.state === "running") { const nx = this.nextDest(), id = nx ? nx.id : ""; if (id !== this._skipId) { this._skipId = id; this.ui.skipLabel?.(nx); } }
 
     // time & weather
     const hour = this.settings.time === "journey" ? keyframe(JOURNEY_TIME, f) : +this.settings.time;

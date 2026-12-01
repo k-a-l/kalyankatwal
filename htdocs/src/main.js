@@ -31,6 +31,10 @@ const ui = {
     const t = $("[data-toast]"); t.textContent = msg; t.classList.add("is-on");
     clearTimeout(ui._t); ui._t = setTimeout(() => t.classList.remove("is-on"), 2600);
   },
+  skipLabel(nx) {
+    const b = $("[data-skip]"); if (!b) return;
+    b.hidden = !nx; if (nx) { $("[data-skip-name]", b).textContent = nx.name; b.setAttribute("aria-label", `Skip the ride to ${nx.name}`); }
+  },
   veil(on) { const v = $("[data-veil]"); v.classList.toggle("is-on", on); return new Promise(r => setTimeout(r, on ? 520 : 60)); },
   hideIntro() { const i = $("[data-intro]"); i.classList.add("is-leaving"); setTimeout(() => (i.hidden = true), 900); document.body.classList.add("is-running"); },
   toggleMap() { const m = $("[data-bigmap-wrap]"); m.hidden ? ui.openMap() : ui.closeMap(); },
@@ -119,6 +123,7 @@ function bindUI() {
   $("[data-tc-explore]").addEventListener("click", () => world.explore());
   $("[data-tc-continue]").addEventListener("click", () => { world.portfolio.close(); if (world.bike.mode !== "guided") world.setMode("guided"); world.depart(); });
   $("[data-tc-restart]").addEventListener("click", () => world.restart());
+  $("[data-skip]")?.addEventListener("click", e => { e.currentTarget.blur(); world.skipNext(); });
   $("[data-prompt]").addEventListener("click", () => world.explore());
   // tilt-to-steer (gyroscope) on phones
   const tiltBtn = $("[data-tilt]");
@@ -139,7 +144,8 @@ function bindUI() {
   $("[data-set=volume]").addEventListener("input", e => world.audio.setVolume(+e.target.value));
   $("[data-set=fps]").addEventListener("change", e => ($("[data-hud-fps]").hidden = !e.target.checked));
   // close sheets with Escape / outside click
-  document.addEventListener("keydown", e => { if (e.key === "Escape") ui.closeAll(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") ui.closeAll();
+    if ((e.key === "n" || e.key === "N") && world.state === "running" && !world.portfolio.openId && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) world.skipNext(); });
   for (const s of ["[data-bigmap-wrap]"]) $(s).addEventListener("click", e => { if (e.target === $(s)) ui.closeMap(); });
 }
 
