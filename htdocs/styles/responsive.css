@@ -40,7 +40,6 @@
   .telemetry { gap: 14px; bottom: calc(var(--pad) + 14px + var(--safe-b)); }
   .telemetry strong { font-size: 22px; }
   .telemetry div:nth-child(3) { display: none; }
-  .progress { width: 46vw; }
   .prompt { bottom: calc(140px + var(--safe-b)); font-size: 12px; }
   .tooltip { top: auto; bottom: calc(140px + var(--safe-b)); right: var(--pad); left: var(--pad); width: auto; transform: translateY(20px); }
   .tooltip.is-on { transform: none; }
@@ -68,12 +67,12 @@
 @media (max-width: 720px) {
   .tool[data-map] { display: none; }
   .tool--mode { white-space: nowrap; font-size: 9.5px; letter-spacing: .1em; padding: 0 11px; }
-  body.is-touch.is-running .telemetry, body.is-touch.is-running .progress { display: none; }
-  body.is-touch.is-running .prompt { top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  body.is-touch.is-running .telemetry { display: none; }
+  body.is-touch .prompt { display: none; } /* the title card's Full details does the same job on phones */
   body.is-touch.is-running .titlecard { bottom: calc(200px + var(--safe-b)); right: var(--pad); }
   body.is-touch.is-running .titlecard__heading { font-size: clamp(30px, 9vw, 44px); }
   body.is-touch.is-running[data-mode="manual"] .titlecard__summary { display: none; }
-  body.is-touch.is-running:not(.panel-open) .minimap { bottom: auto; top: calc(116px + env(safe-area-inset-top, 0px)); left: auto; right: var(--pad); width: 88px; height: 88px; }
+  body.is-touch.is-running:not(.panel-open) .minimap { bottom: auto; top: calc(152px + env(safe-area-inset-top, 0px)); left: auto; right: var(--pad); width: 78px; height: 78px; transition: opacity .4s var(--ease); }
 }
 
 @media (max-width: 1180px) { .classic-link span { display: none; } .classic-link { width: 42px; padding: 0; justify-content: center; } }

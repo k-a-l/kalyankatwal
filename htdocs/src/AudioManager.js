@@ -23,6 +23,7 @@ export class AudioManager {
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + 0.02 * w) / 1.02; d[i] = b * 3.5; } // brown-ish
     const noise = () => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+    this.noiseBuf = buf;
 
     // engine: pulse train (single cylinder thump) + harmonics through a low-pass
     this.eng = { osc: ctx.createOscillator(), osc2: ctx.createOscillator(), lp: ctx.createBiquadFilter(), gain: ctx.createGain(), shaper: ctx.createWaveShaper() };
@@ -62,6 +63,16 @@ export class AudioManager {
     const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.frequency.value = 1400; g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.08);
+  }
+
+  /** Air rushing past during the jump between stops. */
+  whoosh() {
+    if (!this.enabled || !this.noiseBuf) return;
+    const ctx = this.ctx, t = ctx.currentTime, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = this.noiseBuf; bp.type = "bandpass"; bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.55); bp.frequency.exponentialRampToValueAtTime(420, t + 1.25);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.32); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+    s.connect(bp); bp.connect(g); g.connect(this.bus); s.start(t, Math.random()); s.stop(t + 1.35);
   }
 
   /** ctx: { speed, throttle, altitude, river (0..1), forest (0..1), village (0..1), night } */

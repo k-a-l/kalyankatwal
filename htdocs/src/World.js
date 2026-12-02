@@ -23,6 +23,7 @@ export class World {
   constructor(canvas, perf, ui) {
     this.canvas = canvas; this.perf = perf; this.ui = ui;
     this.state = "loading"; this.time = 0; this.activeDest = null; this.arrived = null; this.dwell = 0;
+    this.hold = false; // when true the auto-continue countdown at a stop is paused
     this.settings = { time: "journey", weather: "auto", season: "monsoon" };
   }
 
@@ -157,12 +158,32 @@ export class World {
     const s = this.arrived ? this.arrived.s : this.bike.s;
     return this.destinations.find(d => d.s > s + 8) || null;
   }
-  /** Skip the ride: jump to the next stop and show its info. */
+  /** The stop the journey is heading to right now (the guided ride's target while it brakes in, otherwise the next one ahead). */
+  upcoming() {
+    const b = this.bike;
+    if (!this.arrived && b.mode === "guided" && b.stopAt != null) { const d = this.destinations.find(x => x.s === b.stopAt); if (d && d.s >= b.s - 2) return d; }
+    return this.nextDest();
+  }
+  /** Skip the ride: jump straight to the next stop and show its info. */
   async skipNext() {
-    const nx = this.nextDest(); if (!nx || this._skipping) return;
-    this._skipping = true;
-    try { this.portfolio.close(); if (this.bike.mode !== "guided") this.setMode("guided"); await this.travel(nx.id); }
-    finally { this._skipping = false; }
+    const nx = this.upcoming(); if (!nx || this._traveling) return;
+    this.portfolio.close(); if (this.bike.mode !== "guided") this.setMode("guided");
+    await this.travel(nx.id);
+  }
+
+  /** Everything the route navigator shows: next stop, distance, ETA, chapter progress, auto-continue countdown. */
+  routeState() {
+    const D = this.destinations, n = D.length, b = this.bike, s = b.s;
+    const nx = this.upcoming(), ni = nx ? D.indexOf(nx) : n;
+    const prev = D[Math.max(0, ni - 1)];
+    const seg = !nx ? 1 : ni === 0 ? 0 : clamp((s - prev.s) / Math.max(1, nx.s - prev.s), 0, 1);
+    const line = !nx ? 1 : clamp((ni - 1 + seg) / (n - 1), 0, 1); // chapters are evenly spaced on the timeline
+    const dist = nx ? Math.max(0, nx.s - s) : 0, guided = b.mode === "guided", speed = Math.abs(b.v);
+    const eta = !nx ? null : guided ? dist / Math.max(8, this.arrived ? b.cruise : Math.max(speed, b.cruise * 0.85)) : speed > 2 ? dist / speed : null;
+    const state = !nx ? "done" : this.arrived ? "here" : dist < 90 ? "arriving" : "riding";
+    const auto = state === "here" && guided && !this.arrived.engaged && this.arrived.id !== "summit";
+    return { stops: D, next: nx, ni, seg, line, dist, eta, state, here: this.arrived, auto, leaving: auto ? Math.max(0, Math.ceil(this.dwell)) : null,
+      autoP: auto ? clamp(1 - this.dwell / 15, 0, 1) : 0, paused: auto && this.hold, mode: b.mode };
   }
 
   setMode(m) {
@@ -195,9 +216,9 @@ export class World {
     if (!b) return this.showLandmark(d);
     const aspect = innerWidth / innerHeight, wide = aspect > 1.15;
     // fit the 14 m board to the screen width on any device
-    const radius = Math.min(52, Math.max(18, (wide ? 9.5 : 8) / (Math.tan((45 * Math.PI) / 360) * aspect)));
+    const radius = Math.min(52, Math.max(18, (wide ? 9.5 : aspect < 0.6 ? 8 : 10) / (Math.tan((45 * Math.PI) / 360) * aspect)));
     // on tall phone screens aim below the board so it sits in the upper half, clear of the title card and controls
-    this.cam.setCinematic({ kind: "front", radius, height: wide ? -1.0 : 1.5, speed: 0.04, shift: wide ? -4.6 : 0, lookY: aspect < 0.8 ? -6.5 : 0.3 }, b.center, b.normal);
+    this.cam.setCinematic({ kind: "front", radius, height: wide ? -1.0 : 1.5, speed: 0.04, shift: wide ? -4.6 : 0, lookY: aspect < 0.6 ? -0.155 * radius : aspect < 0.8 ? -0.12 * radius : 0.3 }, b.center, b.normal);
     document.querySelector("[data-titlecard]")?.classList.add("is-board");
   }
   /** Shot 2: the landmark itself. */
@@ -236,8 +257,14 @@ export class World {
 
   async travel(id, { open = false } = {}) {
     const d = this.destinations.find(x => x.id === id); if (!d) return;
+    if (this._traveling) { this._queued = { id, open }; return this._traveling; } // latest request wins once this jump lands
+    this._traveling = this._travel(d, open).finally(() => { this._traveling = null; });
+    await this._traveling;
+    if (this._queued) { const q = this._queued; this._queued = null; return this.travel(q.id, { open: q.open }); }
+  }
+  async _travel(d, open) {
     if (this.state === "intro") this.ui.hideIntro(), this.start();
-    await this.ui.veil(true);
+    await this.ui.veil(true, d);
     this.bike.teleport(Math.max(14, d.s));
     this.bike.stopAt = d.s; this.weather.current = { ...this.weather.target };
     { const i3 = Math.floor(d.s) * 3; this.terrain.forceAround(this.road.pos[i3], this.road.pos[i3 + 2]); }
@@ -296,7 +323,7 @@ export class World {
       if (!this.arrived && bike.stopAt != null && Math.abs(bike.s - bike.stopAt) < 2 && Math.abs(bike.v) < 0.8) this.arrive(this.destinations.find(d => d.s === bike.stopAt));
       if (this.arrived && this.portfolio.openId) this.arrived.engaged = true; // they read the details → wait for "Continue ride"
       if (this.arrived && !this.portfolio.openId) {
-        this.dwell -= dt;
+        if (!this.hold || this.arrived.engaged) this.dwell -= dt;
         if (this.phase === "board" && this.dwell < 8) this.showLandmark(this.arrived);
         if (this.dwell <= 0 && this.arrived.id !== "summit" && !this.arrived.engaged) this.depart();
       }
@@ -307,7 +334,6 @@ export class World {
       if (this._prompted !== near.id) { this._prompted = near.id; this.portfolio.showPrompt(`Open ${near.name}`, this.perf.isTouch ? "TAP" : "E"); this.portfolio.showTitle(near, { last: near.id === "summit" }); this.map.discover(near.id); this.portfolio.setActiveNav(near.id); }
     } else if (this._prompted) { this._prompted = null; this.portfolio.hidePrompt(); if (bike.mode === "manual") this.portfolio.hideTitle(); }
     if (near) this.activeDest = near.id;
-    if (this.state === "running") { const nx = this.nextDest(), id = nx ? nx.id : ""; if (id !== this._skipId) { this._skipId = id; this.ui.skipLabel?.(nx); } }
 
     // time & weather
     const hour = this.settings.time === "journey" ? keyframe(JOURNEY_TIME, f) : +this.settings.time;
@@ -335,6 +361,7 @@ export class World {
         speed: Math.round(Math.abs(bike.v) * 3.6), alt: altitudeOf(bike.position.y), time: `${pad2(Math.floor(h24))}:${pad2(Math.floor((h24 % 1) * 60))}`,
         progress: f, weather: this.settings.weather === "auto" ? autoWeather : this.settings.weather, dest: near, fps: this.perf.fps,
       });
+      if (this.state === "running") this.ui.route?.(this.routeState());
       this.map.update(bike, near?.id);
     }
     // audio

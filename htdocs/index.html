@@ -60,7 +60,7 @@
       <button class="btn btn--ghost btn--sound" data-sound-intro aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i>Sound on</button>
     </div>
     <p class="intro__classic"><a href="classic/">Prefer a quick, lightweight page? <strong>Open the classic site →</strong></a></p>
-    <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · <span class="kbd">M</span> map · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
+    <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · <span class="kbd">M</span> map · <span class="kbd">N</span> next stop · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
   </section>
 
   <!-- HUD -->
@@ -86,6 +86,26 @@
       </div>
     </header>
 
+    <!-- ROUTE NAVIGATOR: always on screen while riding — next stop, distance, ETA, one-tap "go to next", chapter timeline -->
+    <nav class="route" data-route aria-label="Journey route">
+      <div class="route__main">
+        <button class="route__ring" data-route-map type="button" aria-label="Open the journey map">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="route__track" cx="24" cy="24" r="21"></circle><circle class="route__arc" data-route-arc cx="24" cy="24" r="21" pathLength="100"></circle></svg>
+          <b data-route-index>02</b><i class="route__check" aria-hidden="true"></i>
+        </button>
+        <div class="route__text">
+          <p class="route__meta mono"><span class="route__state" data-route-state>Next stop</span><span data-route-dist></span><span data-route-eta></span></p>
+          <p class="route__name"><strong data-route-name>The Roots</strong><em data-route-section>About</em></p>
+        </div>
+        <button class="route__go" data-skip type="button" aria-label="Go to the next stop"><span class="route__go-label" data-route-go-label>Next stop</span><i data-lucide="skip-forward" aria-hidden="true"></i><i data-lucide="rotate-ccw" aria-hidden="true"></i><kbd class="route__kbd" aria-hidden="true">N</kbd></button>
+      </div>
+      <div class="route__line" data-route-line>
+        <span class="route__rail" aria-hidden="true"></span><span class="route__fill" data-route-fill aria-hidden="true"></span><span class="route__bike" data-route-bike aria-hidden="true"></span>
+        <ol data-route-stops></ol>
+      </div>
+      <p class="sr-only" aria-live="polite" data-route-live></p>
+    </nav>
+
     <div class="titlecard" data-titlecard aria-live="polite" aria-hidden="true">
       <p class="mono titlecard__meta"><span data-tc-index>01 / 06</span><span data-tc-kicker></span></p>
       <p class="titlecard__name" data-tc-name></p>
@@ -107,11 +127,6 @@
       <div><small>Local time</small><strong data-hud-time>06:00</strong><em data-hud-weather>clear</em></div>
       <div class="fps" data-hud-fps hidden><small>FPS</small><strong>60</strong></div>
     </div>
-    <div class="progress" aria-hidden="true"><span data-hud-progress></span><ol>
-      <li style="--p:0"></li><li style="--p:.2"></li><li style="--p:.39"></li><li style="--p:.55"></li><li style="--p:.76"></li><li style="--p:1"></li></ol></div>
-
-    <button class="skipride" data-skip type="button" aria-label="Skip the ride to the next stop"><i data-lucide="skip-forward" aria-hidden="true"></i><span class="skipride__label">Skip to next</span><b data-skip-name></b></button>
-    <p class="touch__hint">Hold Gas to ride yourself · swipe to fast-forward</p>
     <div class="touch" data-touchpad aria-hidden="true">
       <div class="touch__steer"><button data-touch="left" aria-label="Steer left"><i data-lucide="chevron-left"></i><span>Left</span></button><button data-touch="right" aria-label="Steer right"><i data-lucide="chevron-right"></i><span>Right</span></button></div>
       <button class="touch__tilt" data-tilt aria-pressed="false" aria-label="Tilt phone to steer"><i data-lucide="smartphone"></i><span>Tilt steer</span></button>
@@ -179,7 +194,15 @@
     </div>
   </dialog>
 
-  <div class="veil" data-veil></div>
+  <div class="veil" data-veil aria-hidden="true">
+    <div class="veil__warp"></div>
+    <div class="veil__card">
+      <p class="mono veil__meta"><span data-veil-index>02 / 06</span><span data-veil-section>About</span></p>
+      <p class="veil__name" data-veil-name>The Roots</p>
+      <p class="veil__kicker" data-veil-kicker>A Newar hill village</p>
+      <span class="veil__bar"></span>
+    </div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>

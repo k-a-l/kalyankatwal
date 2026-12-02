@@ -150,22 +150,22 @@ export const ROAD_POINTS = [
 ];
 
 export const DESTINATIONS = [
-  { id: "origin", summary: "Software engineer from Kathmandu — backend systems, applied AI and interactive 3D.", index: "01", name: "The Origin", kicker: "Himalayan foothills", anchor: [30, -60],
+  { id: "origin", section: "Intro", summary: "Software engineer from Kathmandu — backend systems, applied AI and interactive 3D.", index: "01", name: "The Origin", kicker: "Himalayan foothills", anchor: [30, -60],
     heading: "Kalyan Katwal", sub: "Building beyond the horizon.", hour: 7.1, weather: "misty",
     shot: { kind: "orbit", radius: 34, height: 9, speed: 0.06, side: 1 } },
-  { id: "roots", summary: "Who I am: a backend-focused engineer and teacher who has mentored 100+ students.", index: "02", name: "The Roots", kicker: "A Newar hill village", anchor: [-80, -640],
+  { id: "roots", section: "About", summary: "Who I am: a backend-focused engineer and teacher who has mentored 100+ students.", index: "02", name: "The Roots", kicker: "A Newar hill village", anchor: [-80, -640],
     heading: "Rooted in curiosity.", sub: "Driven by discovery.", hour: 9.0, weather: "clear",
     shot: { kind: "orbit", radius: 105, height: 68, speed: 0.04, side: -1 } },
-  { id: "crossing", summary: "Where I've worked: Pagoda Labs for kwant.ai, Seinxera, freelance backend work and years of teaching.", index: "03", name: "The Crossing", kicker: "Suspension bridge · Gorge", anchor: [150, -1200],
+  { id: "crossing", section: "Experience", summary: "Where I've worked: Pagoda Labs for kwant.ai, Seinxera, freelance backend work and years of teaching.", index: "03", name: "The Crossing", kicker: "Suspension bridge · Gorge", anchor: [150, -1200],
     heading: "Every crossing", sub: "is a commitment.", hour: 11.5, weather: "clear",
     shot: { kind: "side", radius: 70, height: -18, speed: 0.0, side: 1 } },
-  { id: "workshop", summary: "What I work with: Java, Spring Boot, PostgreSQL, AWS, Docker — plus Python and applied AI.", index: "04", name: "The Workshop", kicker: "Built into the mountain", anchor: [-165, -1700],
+  { id: "workshop", section: "Skills", summary: "What I work with: Java, Spring Boot, PostgreSQL, AWS, Docker — plus Python and applied AI.", index: "04", name: "The Workshop", kicker: "Built into the mountain", anchor: [-165, -1700],
     heading: "Tools of the trade.", sub: "Chosen with care.", hour: 14.2, weather: "clear",
     shot: { kind: "orbit", radius: 34, height: 11, speed: 0.04, side: -1 } },
-  { id: "ascent", summary: "What I've built: Clipper (open-source AI), FixVo, kwant.ai work, microservices and more.", index: "05", name: "The Ascent", kicker: "Switchbacks to the pass", anchor: [60, -2350],
+  { id: "ascent", section: "Projects", summary: "What I've built: Clipper (open-source AI), FixVo, kwant.ai work, microservices and more.", index: "05", name: "The Ascent", kicker: "Switchbacks to the pass", anchor: [60, -2350],
     heading: "Things I've built", sub: "on the way up.", hour: 16.6, weather: "clear",
     shot: { kind: "front", radius: 17, height: 1.5, speed: 0.05, side: 1 } },
-  { id: "summit", summary: "How to reach me: email, GitHub and LinkedIn — open to new opportunities.", index: "06", name: "The Summit", kicker: "Above the clouds", anchor: [20, -3030],
+  { id: "summit", section: "Contact", summary: "How to reach me: email, GitHub and LinkedIn — open to new opportunities.", index: "06", name: "The Summit", kicker: "Above the clouds", anchor: [20, -3030],
     heading: "The journey", sub: "doesn't end here.", hour: 30.35, weather: "clear",
     shot: { kind: "orbit", radius: 108, height: 30, lookY: 20, speed: 0.025, side: 1 } },
 ];

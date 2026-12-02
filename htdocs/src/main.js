@@ -5,6 +5,9 @@ import { cameraLabel } from "./CameraController.js";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const icons = () => window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const fmtDist = m => (m >= 995 ? `${(m / 1000).toFixed(m >= 9950 ? 0 : 1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
+const fmtTime = sec => { sec = Math.max(1, Math.round(sec)); return sec >= 600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
 const show = (el, on) => { if (!el) return; if (on) { el.hidden = false; requestAnimationFrame(() => el.classList.add("is-open")); } else { if (el.contains(document.activeElement)) document.activeElement.blur(); el.classList.remove("is-open"); setTimeout(() => (el.hidden = true), 380); } };
 
 /* ---------------- interface controller ---------------- */
@@ -19,23 +22,86 @@ const ui = {
     $("[data-hud-alt]").textContent = h.alt.toLocaleString("en-US");
     $("[data-hud-time]").textContent = h.time;
     $("[data-hud-weather]").textContent = { clear: "clear", misty: "mist", cloudy: "cloudy", rain: "light rain", fog: "mountain fog" }[h.weather] || h.weather;
-    $("[data-hud-progress]").style.transform = `scaleX(${h.progress})`;
     const fps = $("[data-hud-fps]"); if (!fps.hidden) fps.querySelector("strong").textContent = Math.round(h.fps);
   },
   mode(m) {
     $("[data-mode-label]").textContent = m === "guided" ? "Guided" : "Free ride";
     $("[data-mode-toggle]").setAttribute("aria-pressed", m === "manual");
-    ui.toast(m === "guided" ? "Guided journey · scroll to fast-forward" : "Free ride · W A S D / arrows · Space brakes");
+    ui.toast(m === "guided" ? (perf.isTouch ? "Guided ride · tap Next to jump to the next stop" : "Guided ride · N jumps to the next stop") : (perf.isTouch ? "Free ride · hold Gas, steer with the arrows" : "Free ride · W A S D / arrows · Space brakes"));
   },
   toast(msg) {
     const t = $("[data-toast]"); t.textContent = msg; t.classList.add("is-on");
     clearTimeout(ui._t); ui._t = setTimeout(() => t.classList.remove("is-on"), 2600);
   },
-  skipLabel(nx) {
-    const b = $("[data-skip]"); if (!b) return;
-    b.hidden = !nx; if (nx) { $("[data-skip-name]", b).textContent = nx.name; b.setAttribute("aria-label", `Skip the ride to ${nx.name}`); }
+  /* ---- route navigator (next stop · distance · ETA · chapter timeline) ---- */
+  route(st) {
+    const r = $("[data-route]"); if (!r) return;
+    const c = ui._rc || (ui._rc = {});
+    if (!ui._routeBuilt) ui.buildRoute(st.stops);
+    const set = (key, el, val) => { if (c[key] !== val) { c[key] = val; el.textContent = val; } };
+    const nx = st.next, total = String(st.stops.length).padStart(2, "0");
+    // state + copy
+    if (c.state !== st.state) { r.dataset.state = st.state; c.state = st.state; }
+    const leaving = st.leaving != null && !st.paused;
+    const stateText = st.state === "done" ? "Journey complete" : st.state === "arriving" ? "Arriving" : leaving ? (perf.isTouch ? `Leaving in ${st.leaving}s` : `Next stop · leaving in ${st.leaving}s`) : "Next stop";
+    set("stateText", $("[data-route-state]", r), stateText);
+    set("dist", $("[data-route-dist]", r), nx ? fmtDist(st.dist) : `${total} / ${total}`);
+    set("eta", $("[data-route-eta]", r), nx && st.eta != null && st.state !== "arriving" && !(leaving && perf.isTouch) ? `~${fmtTime(st.eta)}` : "");
+    const shown = nx || st.stops[st.stops.length - 1];
+    set("index", $("[data-route-index]", r), shown.index);
+    set("name", $("[data-route-name]", r), nx ? nx.name : "You made it");
+    set("section", $("[data-route-section]", r), nx ? nx.section : "Thanks for riding");
+    set("goLabel", $("[data-route-go-label]", r), nx ? (perf.isTouch ? "Next" : "Next stop") : "Ride again");
+    if (c.goId !== (nx?.id || "")) { c.goId = nx?.id || ""; r.classList.remove("is-fresh"); void r.offsetWidth; r.classList.add("is-fresh"); $("[data-skip]", r).setAttribute("aria-label", nx ? `Go to the next stop: ${nx.index} ${nx.name}` : "Ride the journey again"); $("[data-route-live]", r).textContent = nx ? `Next stop: ${nx.index}, ${nx.name}, ${nx.section}` : "Journey complete"; }
+    // progress: ring = this leg, timeline = whole journey
+    const seg = Math.round(st.seg * 400) / 400, line = Math.round(st.line * 1000) / 1000;
+    if (c.seg !== seg) { c.seg = seg; $("[data-route-arc]", r).style.strokeDashoffset = (100 - seg * 100).toFixed(2); }
+    if (c.line !== line) { c.line = line; r.style.setProperty("--line", line); }
+    const key = `${st.ni}|${st.here?.id || ""}`;
+    if (c.nodes !== key) {
+      c.nodes = key;
+      $$("[data-route-stop]", r).forEach((b, i) => {
+        b.classList.toggle("is-done", i < st.ni && st.stops[i] !== st.here);
+        b.classList.toggle("is-next", i === st.ni && st.state !== "done");
+        b.classList.toggle("is-here", st.stops[i] === st.here);
+      });
+    }
+    // auto-continue countdown on the title card's "Continue ride"
+    const auto = st.auto ? Math.round(st.autoP * 100) / 100 : 0;
+    if (c.auto !== auto) { c.auto = auto; $("[data-tc-continue]")?.style.setProperty("--auto", auto); }
   },
-  veil(on) { const v = $("[data-veil]"); v.classList.toggle("is-on", on); return new Promise(r => setTimeout(r, on ? 520 : 60)); },
+  buildRoute(stops) {
+    ui._routeBuilt = true;
+    const ol = $("[data-route-stops]"), n = stops.length;
+    ol.innerHTML = stops.map((d, i) => `<li style="--x:${i / (n - 1)}"><button type="button" class="route__stop" data-route-stop="${d.id}" aria-label="Go to ${d.index} ${d.name} — ${d.section}"><i></i><span>${d.index} · ${d.section}</span></button></li>`).join("");
+    $$("[data-route-stop]", ol).forEach(b => b.addEventListener("click", e => {
+      e.currentTarget.blur();
+      const id = b.dataset.routeStop;
+      if (world.arrived?.id === id) { world.portfolio.open(id); return; } // the stop you're at → its full details
+      world.portfolio.close(); if (world.bike.mode !== "guided") world.setMode("guided");
+      world.travel(id);
+    }));
+  },
+  /* ---- chapter transition between stops ---- */
+  veil(on, d) {
+    const v = $("[data-veil]");
+    if (on) {
+      v.classList.toggle("has-card", !!d);
+      if (d) {
+        $("[data-veil-index]", v).textContent = `${d.index} / ${String(world.destinations.length).padStart(2, "0")}`;
+        $("[data-veil-section]", v).textContent = d.section || "";
+        $("[data-veil-name]", v).textContent = d.name;
+        $("[data-veil-kicker]", v).textContent = d.kicker || "";
+      }
+      v.classList.remove("is-on"); void v.offsetWidth; v.classList.add("is-on");
+      if (d) world.audio?.whoosh?.();
+      ui._veilAt = performance.now();
+      return wait(perf.reduced ? 200 : 560);
+    }
+    // hold the chapter card long enough to be read, then reveal the new place
+    const held = performance.now() - (ui._veilAt || 0), min = perf.reduced ? 250 : $("[data-veil]").classList.contains("has-card") ? 1150 : 600;
+    return wait(Math.max(40, min - held)).then(() => { v.classList.remove("is-on"); return wait(80); });
+  },
   hideIntro() { const i = $("[data-intro]"); i.classList.add("is-leaving"); setTimeout(() => (i.hidden = true), 900); document.body.classList.add("is-running"); },
   toggleMap() { const m = $("[data-bigmap-wrap]"); m.hidden ? ui.openMap() : ui.closeMap(); },
   openMap() { ui.closeAll(); show($("[data-bigmap-wrap]"), true); setTimeout(() => $("[data-bigmap-wrap] [data-go]")?.focus(), 60); },
@@ -123,7 +189,14 @@ function bindUI() {
   $("[data-tc-explore]").addEventListener("click", () => world.explore());
   $("[data-tc-continue]").addEventListener("click", () => { world.portfolio.close(); if (world.bike.mode !== "guided") world.setMode("guided"); world.depart(); });
   $("[data-tc-restart]").addEventListener("click", () => world.restart());
-  $("[data-skip]")?.addEventListener("click", e => { e.currentTarget.blur(); world.skipNext(); });
+  // route navigator: one tap to the next stop (or ride again at the end); the ring opens the journey map
+  $("[data-skip]")?.addEventListener("click", e => { e.currentTarget.blur(); navigator.vibrate?.(12); if (world.upcoming()) world.skipNext(); else world.restart(); });
+  $("[data-route-map]")?.addEventListener("click", () => ui.openMap());
+  // exploring a stop (touching the scene or the title card) cancels the auto-continue — the ride then waits for "Continue ride"
+  const engage = () => { if (world.arrived && world.arrived.id !== "summit") world.arrived.engaged = true; };
+  $("canvas.world").addEventListener("pointerdown", engage);
+  $("[data-titlecard]").addEventListener("pointerdown", e => { if (!e.target.closest("[data-tc-continue]")) engage(); });
+
   $("[data-prompt]").addEventListener("click", () => world.explore());
   // tilt-to-steer (gyroscope) on phones
   const tiltBtn = $("[data-tilt]");
