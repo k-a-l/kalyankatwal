@@ -18,6 +18,7 @@ export class DayNightSystem {
     this.sm = sceneMgr; this.perf = perf;
     const scene = sceneMgr.scene;
     this.hour = 7; this.sunDir = new THREE.Vector3();
+    this._lx = new THREE.Vector3(); this._ly = new THREE.Vector3(); this._lz = new THREE.Vector3(); this._snap = new THREE.Vector3();
     this.state = { night: 0, golden: 0, elevation: 0 };
 
     this.sky = new Sky(); this.sky.scale.setScalar(12000); scene.add(this.sky);
@@ -91,8 +92,14 @@ export class DayNightSystem {
     const dim = 1 - weather.sunDim;
     this.sun.color.copy(sunCol);
     this.sun.intensity = smoothstep(-3, 9, e) * 3.6 * dim;
-    this.sun.position.copy(focus).addScaledVector(this.sunDir, 380);
-    this.sun.target.position.copy(focus);
+    // the shadow frustum follows the rider, but snapped to whole shadow-map texels in light space,
+    // so shadow edges on the bike and road don't crawl / shimmer from frame to frame
+    const sc = this.sun.shadow.camera, texel = (sc.right - sc.left) / (this.sun.shadow.mapSize.x || 1024);
+    const lz = this._lz.copy(this.sunDir), lx = this._lx.crossVectors(THREE.Object3D.DEFAULT_UP, lz).normalize(), ly = this._ly.crossVectors(lz, lx);
+    const snap = this._snap.copy(lx).multiplyScalar(Math.round(focus.dot(lx) / texel) * texel)
+      .addScaledVector(ly, Math.round(focus.dot(ly) / texel) * texel).addScaledVector(lz, focus.dot(lz));
+    this.sun.position.copy(snap).addScaledVector(this.sunDir, 380);
+    this.sun.target.position.copy(snap);
     this.hemi.color.copy(skyCol); this.hemi.groundColor.copy(gCol);
     this.hemi.intensity = this.sample(e, "hemi") * lerp(1, 1.15, weather.cloud);
     // moonlight from high in the north-west at night

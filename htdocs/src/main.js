@@ -43,15 +43,15 @@ const ui = {
     // state + copy
     if (c.state !== st.state) { r.dataset.state = st.state; c.state = st.state; }
     const leaving = st.leaving != null && !st.paused;
-    const stateText = st.state === "done" ? "Journey complete" : st.state === "arriving" ? "Arriving" : leaving ? (perf.isTouch ? `Leaving in ${st.leaving}s` : `Next stop · leaving in ${st.leaving}s`) : "Next stop";
+    const stateText = st.state === "done" ? "Journey complete" : st.state === "arriving" ? "Arriving" : leaving ? `Leaving in ${st.leaving}s` : "Next stop";
     set("stateText", $("[data-route-state]", r), stateText);
     set("dist", $("[data-route-dist]", r), nx ? fmtDist(st.dist) : `${total} / ${total}`);
-    set("eta", $("[data-route-eta]", r), nx && st.eta != null && st.state !== "arriving" && !(leaving && perf.isTouch) ? `~${fmtTime(st.eta)}` : "");
+    set("eta", $("[data-route-eta]", r), nx && st.eta != null && st.state !== "arriving" ? `~${fmtTime(st.eta)}` : "");
     const shown = nx || st.stops[st.stops.length - 1];
     set("index", $("[data-route-index]", r), shown.index);
     set("name", $("[data-route-name]", r), nx ? nx.name : "You made it");
     set("section", $("[data-route-section]", r), nx ? nx.section : "Thanks for riding");
-    set("goLabel", $("[data-route-go-label]", r), nx ? (perf.isTouch ? "Next" : "Next stop") : "Ride again");
+    set("goLabel", $("[data-route-go-label]", r), nx ? "Next" : "Ride again");
     if (c.goId !== (nx?.id || "")) { c.goId = nx?.id || ""; r.classList.remove("is-fresh"); void r.offsetWidth; r.classList.add("is-fresh"); $("[data-skip]", r).setAttribute("aria-label", nx ? `Go to the next stop: ${nx.index} ${nx.name}` : "Ride the journey again"); $("[data-route-live]", r).textContent = nx ? `Next stop: ${nx.index}, ${nx.name}, ${nx.section}` : "Journey complete"; }
     // progress: ring = this leg, timeline = whole journey
     const seg = Math.round(st.seg * 400) / 400, line = Math.round(st.line * 1000) / 1000;
@@ -116,6 +116,52 @@ const ui = {
   },
 };
 
+/* ---------------- route navigator: dock to a side, drag anywhere (desktop) ---------------- */
+function initRouteDock() {
+  const r = $("[data-route]"); if (!r) return;
+  const mq = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 721px)");
+  const KEY = "kk-route-dock", clampN = (v, a, b) => Math.min(Math.max(v, a), b);
+  let dock = { side: "left", y: null };
+  try { dock = { ...dock, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(dock)); } catch {} };
+  const gap = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 20;
+  const place = animate => {
+    if (!mq.matches) { r.style.left = r.style.top = ""; r.classList.remove("is-docking"); delete r.dataset.side; return; }
+    const w = r.offsetWidth || 440, h = r.offsetHeight || 104, p = gap();
+    const y = dock.y == null ? null : clampN(dock.y, 76, innerHeight - h - p);
+    r.classList.toggle("is-docking", !!animate);
+    r.style.left = `${dock.side === "right" ? innerWidth - w - p : p}px`;
+    r.style.top = y == null ? "" : `${y}px`;
+    r.dataset.side = dock.side;
+  };
+  r.addEventListener("pointerdown", e => {
+    if (!mq.matches || e.button !== 0 || e.target.closest("button, a")) return;
+    const b = r.getBoundingClientRect(), ox = e.clientX - b.left, oy = e.clientY - b.top, sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    r.setPointerCapture(e.pointerId);
+    const move = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+      if (!moved) { moved = true; r.classList.remove("is-docking"); r.classList.add("is-dragging"); }
+      r.style.left = `${clampN(ev.clientX - ox, 6, innerWidth - b.width - 6)}px`;
+      r.style.top = `${clampN(ev.clientY - oy, 6, innerHeight - b.height - 6)}px`;
+    };
+    const up = () => {
+      r.removeEventListener("pointermove", move); r.removeEventListener("pointerup", up); r.removeEventListener("pointercancel", up);
+      if (!moved) return;
+      r.classList.remove("is-dragging");
+      const nb = r.getBoundingClientRect();
+      dock = { side: nb.left + nb.width / 2 > innerWidth / 2 ? "right" : "left", y: Math.round(nb.top) };
+      save(); requestAnimationFrame(() => place(true));
+    };
+    r.addEventListener("pointermove", move); r.addEventListener("pointerup", up); r.addEventListener("pointercancel", up);
+  });
+  // double-click the card (not a button) to put it back in its default spot
+  r.addEventListener("dblclick", e => { if (!mq.matches || e.target.closest("button, a")) return; dock = { side: "left", y: null }; save(); place(true); });
+  addEventListener("resize", () => place(false));
+  mq.addEventListener?.("change", () => place(false));
+  place(false);
+}
+
 /* ---------------- boot ---------------- */
 const perf = new PerformanceManager();
 document.body.classList.toggle("is-touch", perf.isTouch);
@@ -154,7 +200,7 @@ async function init() {
   const intro = $("[data-intro]"); intro.hidden = false; requestAnimationFrame(() => intro.classList.add("is-on"));
   $("[data-quality-current]").textContent = `${perf.mode} (${perf.presetName})`;
   $("[data-set=quality]").value = perf.mode;
-  bindUI(); icons();
+  bindUI(); icons(); initRouteDock();
   // deep links: #panel-roots etc.
   const hash = location.hash.replace("#panel-", "");
   if (world.destinations.some(d => d.id === hash)) world.travel(hash, { open: true });

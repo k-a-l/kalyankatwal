@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { clamp, damp, lerp } from "./utils/math.js";
+import { clamp, damp, lerp, smoothstep } from "./utils/math.js";
 
 const Y = new THREE.Vector3(0, 1, 0);
 
@@ -14,11 +14,20 @@ function mesh(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
 
 function shock(mats, top, bot) {
   const g = new THREE.Group(), len = top.distanceTo(bot);
-  const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120; pts.push(new THREE.Vector3(Math.cos(a * Math.PI * 18) * 0.032, Math.sin(a * Math.PI * 18) * 0.032, -len / 2 + 0.05 + a * (len - 0.12))); }
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 240, 0.006, 5, false), mats.spring));
+  const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96; pts.push(new THREE.Vector3(Math.cos(a * Math.PI * 14) * 0.032, Math.sin(a * Math.PI * 14) * 0.032, -len / 2 + 0.05 + a * (len - 0.12))); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.0085, 6, false), mats.spring));
   g.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 10), mats.chrome, [0, 0, 0], [Math.PI / 2, 0, 0]));
   g.add(mesh(new THREE.CylinderGeometry(0.028, 0.028, len * 0.45, 12), mats.dark, [0, 0, -len * 0.22], [Math.PI / 2, 0, 0]));
   g.position.copy(top).lerp(bot, 0.5); g.lookAt(bot); return g;
+}
+function spokeBlurTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  const grd = x.createRadialGradient(128, 128, 16, 128, 128, 128);
+  grd.addColorStop(0, "rgba(220,224,230,0)"); grd.addColorStop(0.2, "rgba(220,224,230,.6)"); grd.addColorStop(0.62, "rgba(200,206,214,.32)");
+  grd.addColorStop(0.95, "rgba(228,232,238,.5)"); grd.addColorStop(1, "rgba(228,232,238,0)");
+  x.fillStyle = grd; x.beginPath(); x.arc(128, 128, 128, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.1)"; for (let r = 28; r < 124; r += 6) { x.lineWidth = 1 + (r % 3) * 0.6; x.beginPath(); x.arc(128, 128, r, 0, Math.PI * 2); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function plateTexture() {
   const c = document.createElement("canvas"); c.width = 256; c.height = 160; const x = c.getContext("2d");
@@ -44,7 +53,7 @@ function buildWheel(radius, mats, front) {
   knobs.castShadow = true; g.add(knobs);
   const rim = mesh(new THREE.TorusGeometry(radius - 0.11, 0.014, 8, 48), mats.chrome); rim.rotation.y = Math.PI / 2; g.add(rim);
   const hub = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 16), mats.alu, [0, 0, 0], [0, 0, Math.PI / 2]); g.add(hub);
-  const spokes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.004, 0.004, radius - 0.12, 4), mats.chrome, 28);
+  const spokes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.005, 0.005, radius - 0.12, 5), mats.chrome, 28);
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * Math.PI * 2, side = i % 2 ? 0.035 : -0.035;
     q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
@@ -52,6 +61,9 @@ function buildWheel(radius, mats, front) {
     spokes.setMatrixAt(i, m4);
   }
   g.add(spokes);
+  // motion-blurred spoke disc: fades in as the wheel spins up (individual spokes strobe at speed)
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(radius - 0.115, 48), mats.spokeBlur); blur.rotation.y = Math.PI / 2; blur.renderOrder = 2; g.add(blur);
+  g.userData = { spokes, knobs, blur };
   if (front) g.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.008, 28), mats.disc, [0.065, 0, 0], [0, 0, Math.PI / 2]));
   else g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.008, 28), mats.disc, [-0.065, 0, 0], [0, 0, Math.PI / 2]), mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), mats.dark, [0.07, 0, 0], [0, 0, Math.PI / 2]));
   return g;
@@ -76,6 +88,7 @@ export function buildMotorcycle() {
     spring: new THREE.MeshStandardMaterial({ color: 0xd8a21c, metalness: 0.7, roughness: 0.35 }),
     chain: new THREE.MeshStandardMaterial({ color: 0x5a5d63, metalness: 0.9, roughness: 0.4 }),
     caliper: new THREE.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.4, roughness: 0.4 }),
+    spokeBlur: new THREE.MeshStandardMaterial({ map: spokeBlurTexture(), color: 0x9aa1ab, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, metalness: 0.75, roughness: 0.4 }),
     // rider
     jacket: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.8 }),
     jacketAccent: new THREE.MeshStandardMaterial({ color: 0x3d7bff, roughness: 0.6 }),
@@ -194,7 +207,8 @@ export function buildMotorcycle() {
   lean.add(headLight, headLight.target);
   const tailGlow = new THREE.PointLight(0xff2a1a, 0, 6, 2); tailGlow.position.set(0, 0.85, 1.25); body.add(tailGlow);
 
-  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // cast a shadow on the road, but don't self-shadow: a coarse shadow map flickers across small moving parts
+  root.traverse(o => { if (o.isMesh) { o.castShadow = !o.material?.transparent; o.receiveShadow = false; } });
   return { root, lean, body, steer, forkLower, frontWheel, rearWheel, torsoPivot, head, arms, headLight, tailGlow, mats, axleLocal, tailLight, lens };
 }
 
@@ -293,6 +307,10 @@ export class MotorcycleController {
     P.lean.rotation.z = this.lean;
     this.wheelAngle -= (this.v * dt) / 0.35;
     P.rearWheel.rotation.x = this.wheelAngle; P.frontWheel.rotation.x = 0.45 + this.wheelAngle * 0.94;
+    // spokes and tread knobs strobe ("vibrate") once the wheel spins fast — swap them for a motion-blur disc
+    const blur = smoothstep(9, 24, Math.abs(this.v) / 0.35);
+    P.mats.spokeBlur.opacity = blur * 0.55;
+    for (const w of [P.frontWheel, P.rearWheel]) { const u = w.userData; if (u.spokes) { u.spokes.visible = blur < 0.55; u.knobs.visible = blur < 0.8; u.blur.visible = blur > 0.01; } }
     // suspension: spring-damper excited by braking/throttle and road texture
     const bump = (Math.sin(this.s * 1.7) * 0.5 + Math.sin(this.s * 0.63 + 1) * 0.5) * 0.004 * Math.min(Math.abs(this.v) / 10, 1);
     const force = -accel * 0.0028 + bump;

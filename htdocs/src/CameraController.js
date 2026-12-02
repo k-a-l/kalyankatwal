@@ -14,6 +14,7 @@ export class CameraController {
     this.camera = camera; this.bike = bike; this.terrain = terrain;
     this.mode = "chase"; this.userMode = "chase";
     this.pos = camera.position.clone(); this.look = new THREE.Vector3(); this.fov = 55;
+    this.offPos = new THREE.Vector3(0, 3, 8); this.offLook = new THREE.Vector3(); // smoothed offsets from the bike
     this.targetPos = new THREE.Vector3(); this.targetLook = new THREE.Vector3();
     this.orbit = { yaw: 0.6, pitch: 0.25, dist: 9, dragging: false };
     this.mouse = { x: 0, y: 0 };
@@ -122,16 +123,20 @@ export class CameraController {
     this.blend = Math.min(1, this.blend + dt * 0.35);
     const hard = this.mode === "firstperson" ? 30 : this.mode === "chase" ? 7 : this.mode === "orbit" ? 10 : 3.2;
     const k = lerp(1.4, hard, this.blend * this.blend);
-    this.pos.x = damp(this.pos.x, this.targetPos.x, k, dt); this.pos.y = damp(this.pos.y, this.targetPos.y, k, dt); this.pos.z = damp(this.pos.z, this.targetPos.z, k, dt);
-    this.look.x = damp(this.look.x, this.targetLook.x, k * 1.4, dt); this.look.y = damp(this.look.y, this.targetLook.y, k * 1.4, dt); this.look.z = damp(this.look.z, this.targetLook.z, k * 1.4, dt);
-    if (this.mode === "firstperson") { this.pos.copy(this.targetPos); }
+    // Smooth the rig's OFFSET from the bike rather than its world position: a world-space lag behind a moving
+    // bike changes with every frame's dt, which made the bike judder on screen whenever the frame rate wobbled.
+    const bp = b.position, t = this.tmp;
+    t.subVectors(this.targetPos, bp);
+    this.offPos.set(damp(this.offPos.x, t.x, k, dt), damp(this.offPos.y, t.y, k, dt), damp(this.offPos.z, t.z, k, dt));
+    t.subVectors(this.targetLook, bp);
+    this.offLook.set(damp(this.offLook.x, t.x, k * 1.4, dt), damp(this.offLook.y, t.y, k * 1.4, dt), damp(this.offLook.z, t.z, k * 1.4, dt));
+    if (this.mode === "firstperson") this.offPos.subVectors(this.targetPos, bp);
+    this.pos.copy(bp).add(this.offPos); this.look.copy(bp).add(this.offLook);
+    const floor = this.terrain.height(this.pos.x, this.pos.z) + (this.mode === "low" ? 0.2 : 0.8);
+    if (this.pos.y < floor) this.pos.y = floor;
 
     const cam = this.camera;
     cam.position.copy(this.pos);
-    if (!this.reduced && (this.mode === "chase" || this.mode === "firstperson")) {
-      const sh = clamp((Math.abs(b.v) - 18) / 20, 0, 1) * 0.03;
-      cam.position.x += Math.sin(time * 37) * sh; cam.position.y += Math.sin(time * 41 + 1) * sh;
-    }
     cam.lookAt(this.look);
     if (this.mode === "firstperson") cam.rotateZ(-b.lean * 0.6);
     cam.fov = damp(cam.fov, this.fov, 2, dt); cam.updateProjectionMatrix();
@@ -146,5 +151,8 @@ export class CameraController {
     this.fov = 50;
   }
 
-  snap() { this.blend = 1; this.rig(this.mode, this.targetPos, this.targetLook); this.pos.copy(this.targetPos); this.look.copy(this.targetLook); }
+  snap() {
+    this.blend = 1; this.rig(this.mode, this.targetPos, this.targetLook); this.pos.copy(this.targetPos); this.look.copy(this.targetLook);
+    this.offPos.subVectors(this.pos, this.bike.position); this.offLook.subVectors(this.look, this.bike.position);
+  }
 }
