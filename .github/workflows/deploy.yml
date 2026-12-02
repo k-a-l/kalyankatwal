@@ -35,7 +35,57 @@ jobs:
           sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html htdocs/classic/index.html
           grep -o 'main.js?v=[a-z0-9]*' htdocs/index.html
 
+      # InfinityFree's FTP server sometimes drops the connection ("Timeout (control socket)").
+      # The upload is a diff against the last good sync, so retrying is safe: up to 3 attempts.
       - name: Deploy over FTP
+        id: ftp1
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftpupload.net
+          username: if0_36586694
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./htdocs/
+          server-dir: /kalyankatwal.com.np/htdocs/
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            README.md
+
+      - name: Wait before retrying FTP
+        if: steps.ftp1.outcome == 'failure'
+        run: sleep 45
+
+      - name: Deploy over FTP (retry 1)
+        id: ftp2
+        if: steps.ftp1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftpupload.net
+          username: if0_36586694
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./htdocs/
+          server-dir: /kalyankatwal.com.np/htdocs/
+          timeout: 120000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            README.md
+
+      - name: Wait before the last FTP attempt
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy over FTP (retry 2)
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ftpupload.net

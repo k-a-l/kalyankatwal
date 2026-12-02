@@ -173,16 +173,21 @@ function begin() {
   ui.hideIntro(); world.start();
 }
 
-let last = performance.now(), running = true;
+/* One render loop only: switching tabs used to start a second loop (double rendering → stutter),
+   and coming back to a tab while the world was still loading ran a frame before it existed. */
+let last = performance.now(), running = !document.hidden, ready = false, rafId = 0, lastErr = "";
 function frame(now) {
+  rafId = 0;
   if (!running) return;
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  world.update(dt); world.render();
-  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
+  try { world.update(dt); world.render(); }
+  catch (err) { const m = String(err?.message || err); if (m !== lastErr) { lastErr = m; console.error(err); } }
+  rafId = requestAnimationFrame(frame);
 }
+function startLoop() { if (!ready || !running || rafId) return; last = performance.now(); rafId = requestAnimationFrame(frame); }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { running = false; world.audio?.ctx?.suspend(); }
-  else if (!running) { running = true; last = performance.now(); if (world.audio?.enabled) world.audio.ctx.resume(); requestAnimationFrame(frame); }
+  if (document.hidden) { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } world.audio?.ctx?.suspend(); }
+  else { running = true; if (world.audio?.enabled) world.audio.ctx.resume(); startLoop(); }
 });
 
 async function init() {
@@ -194,7 +199,7 @@ async function init() {
     setTimeout(() => location.replace("classic/"), 1800);
     return;
   }
-  requestAnimationFrame(frame);
+  ready = true; running = !document.hidden; startLoop();
   $("[data-loader]").classList.add("is-done");
   setTimeout(() => $("[data-loader]").remove(), 1200);
   const intro = $("[data-intro]"); intro.hidden = false; requestAnimationFrame(() => intro.classList.add("is-on"));
