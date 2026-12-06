@@ -6,3 +6,10 @@ node_modules/
 .vscode/
 .idea/
 Claude outputs/
+
+# Server-side state written by the website admin — never committed or deployed
+htdocs/app/config.local.php
+htdocs/data/content.json
+htdocs/data/*.tmp
+htdocs/uploads/*
+!htdocs/uploads/.htaccess

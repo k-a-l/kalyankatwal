@@ -1,0 +1,10 @@
+# Admin area: never cached, never indexed. (Kept to directives InfinityFree allows.)
+DirectoryIndex index.php
+
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+  Header set Cache-Control "no-store"
+  <FilesMatch "\.(css|js|svg)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>

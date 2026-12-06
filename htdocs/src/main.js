@@ -1,6 +1,9 @@
 import { World } from "./World.js";
 import { PerformanceManager } from "./PerformanceManager.js";
 import { cameraLabel } from "./CameraController.js";
+import { SITE, loadContent, mountAnnouncement, track, trackLinks } from "./content.js";
+import { mountMessageBox } from "./messagebox.js";
+import { PROFILE, DESTINATIONS } from "./config.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -113,6 +116,7 @@ const ui = {
     if (a === "restart") world.restart();
     if (a === "ride") { world.portfolio.close(); if (world.bike.mode === "guided" && world.arrived) world.depart(); ui.toast(world.bike.mode === "guided" ? "Back on the road" : "Free ride · use the controls"); }
     if (a.startsWith("next:")) world.travel(a.slice(5), { open: true });
+    if (a === "message") { if (msgBox) msgBox.open(); else location.href = `mailto:${PROFILE.email}`; }
   },
 };
 
@@ -190,8 +194,30 @@ document.addEventListener("visibilitychange", () => {
   else { running = true; if (world.audio?.enabled) world.audio.ctx.resume(); startLoop(); }
 });
 
+/* Published content → the page's own text (nav, menus, intro). */
+function applyContentToDom() {
+  const D = Object.fromEntries(DESTINATIONS.map(d => [d.id, d]));
+  const set = (el, txt) => { if (el && txt != null) el.textContent = txt; };
+  $$("[data-nav-dest]").forEach(a => { const d = D[a.dataset.navDest]; if (!d) return; a.title = `${d.index} — ${d.name}`; a.innerHTML = `<i>${d.index}</i>`; a.append(d.section); });
+  $$("[data-menu-sheet] [data-go]").forEach(b => { const d = D[b.dataset.go]; if (!d) return; b.innerHTML = `<i>${d.index}</i>`; b.append(d.name); const sm = document.createElement("small"); sm.textContent = d.section; b.append(sm); });
+  $$(".bigmap__list [data-go]").forEach(b => { const d = D[b.dataset.go]; if (!d) return; const sp = document.createElement("span"), sm = document.createElement("small"); sp.append(d.name); sm.textContent = [d.kicker, d.section].filter(Boolean).join(" · "); sp.append(sm); b.innerHTML = `<i>${d.index}</i>`; b.append(sp); });
+  const o = DESTINATIONS[0];
+  set($("[data-intro-kicker]"), `${o.index} — ${o.name}${o.kicker ? " · " + o.kicker : ""}`);
+  const title = (SITE.world.introTitle || PROFILE.name || "").trim();
+  if (title) { const w = title.split(/\s+/); const h = $("[data-intro-title]"); h.innerHTML = ""; const a = document.createElement("span"), b = document.createElement("span"); a.textContent = w[0]; b.textContent = w.slice(1).join(" "); h.append(a, " ", b); }
+  set($("[data-intro-sub]"), PROFILE.tagline);
+  if (SITE.loaded && PROFILE.intro) set($("[data-intro-lede]"), PROFILE.intro);
+  // the settings sheet starts from the published world settings
+  const pick = (sel, v) => { const el = $(sel); if (el && [...el.options].some(o2 => o2.value === v)) el.value = v; };
+  pick("[data-set=time]", world.settings.time); pick("[data-set=weather]", world.settings.weather); pick("[data-set=season]", world.settings.season);
+}
+
+let msgBox = null;
 async function init() {
   icons();
+  await loadContent("", "ride");
+  world.applySiteSettings();
+  applyContentToDom();
   try { await world.load(); }
   catch (err) {
     console.error(err);
@@ -203,9 +229,14 @@ async function init() {
   $("[data-loader]").classList.add("is-done");
   setTimeout(() => $("[data-loader]").remove(), 1200);
   const intro = $("[data-intro]"); intro.hidden = false; requestAnimationFrame(() => intro.classList.add("is-on"));
+  const skyTitle = () => document.body.classList.toggle("has-sky-title", !!world.skyTitle?.enabled);
+  skyTitle(); addEventListener("resize", skyTitle);
   $("[data-quality-current]").textContent = `${perf.mode} (${perf.presetName})`;
   $("[data-set=quality]").value = perf.mode;
   bindUI(); icons(); initRouteDock();
+  msgBox = mountMessageBox({ trigger: $("[data-msgbox]"), placement: "top" });
+  mountAnnouncement(() => msgBox?.open());
+  trackLinks(document); track("view");
   // deep links: #panel-roots etc.
   const hash = location.hash.replace("#panel-", "");
   if (world.destinations.some(d => d.id === hash)) world.travel(hash, { open: true });

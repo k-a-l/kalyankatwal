@@ -1,4 +1,5 @@
 import { WORLD, RIVER_BED } from "./TerrainSystem.js";
+import { terai as teraiW, desert as desertW } from "./world/Biomes.js";
 import { clamp } from "./utils/math.js";
 
 /** Artistic shaded-relief maps: a north-up minimap and a full journey map. */
@@ -33,7 +34,11 @@ export class MapManager {
       const hx = hs[j * W + Math.min(W - 1, i + 1)] - hs[j * W + Math.max(0, i - 1)], hz = hs[Math.min(H - 1, j + 1) * W + i] - hs[Math.max(0, j - 1) * W + i];
       const shade = clamp(0.78 + (-hx * 0.7 - hz * 0.5) / (cell * 2) * 1.6, 0.35, 1.25);
       let [r, gg, b] = colAt(h);
-      if (h < RIVER_BED + 3) { r = 86; gg = 160; b = 170; }
+      // biome tints: brighter paddies on the Terai, ochre Mustang
+      const z = WORLD.minZ + (j / H) * (WORLD.maxZ - WORLD.minZ), tw = teraiW(z), dw = desertW(z);
+      if (tw > 0) { r += (104 - r) * tw * 0.55; gg += (146 - gg) * tw * 0.55; b += (72 - b) * tw * 0.55; }
+      if (dw > 0) { const sand = h < 420 ? [196, 150, 98] : [214, 196, 170]; r += (sand[0] - r) * dw; gg += (sand[1] - gg) * dw; b += (sand[2] - b) * dw; }
+      if (h < RIVER_BED + 3 && Math.abs(z - this.terrain.riverZ(WORLD.minX + (i / W) * (WORLD.maxX - WORLD.minX))) < 230) { r = 86; gg = 160; b = 170; }
       const contour = Math.abs(((h / 40) % 1) - 0.5) > 0.46 ? 0.86 : 1;
       const k = (j * W + i) * 4;
       img.data[k] = r * shade * contour; img.data[k + 1] = gg * shade * contour; img.data[k + 2] = b * shade * contour; img.data[k + 3] = 255;

@@ -1,0 +1,6 @@
+# Uploaded images and PDFs. The uploader only ever writes .jpg/.png/.webp/.gif/.avif/.pdf files
+# (type-checked on the server), so nothing here can run as code.
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Cache-Control "public, max-age=604800"
+</IfModule>

@@ -28,6 +28,8 @@ jobs:
           test -f htdocs/index.html
           for f in $(find htdocs/src -name '*.js'); do cp "$f" /tmp/check.mjs; node --check /tmp/check.mjs || { echo "Syntax error in $f"; exit 1; }; done
           node --check htdocs/classic/script.js
+          cp htdocs/super-admin/assets/admin.js /tmp/check.mjs && node --check /tmp/check.mjs
+          for f in $(find htdocs -name '*.php'); do php -l "$f" > /dev/null || { echo "PHP syntax error in $f"; exit 1; }; done
           echo "Site files OK"
 
       - name: Stamp asset versions (cache busting)
@@ -55,6 +57,9 @@ jobs:
             **/.git*/**
             **/.DS_Store
             README.md
+            app/config.local.php
+            data/**
+            uploads/20*/**
 
       - name: Wait before retrying FTP
         if: steps.ftp1.outcome == 'failure'
@@ -79,6 +84,9 @@ jobs:
             **/.git*/**
             **/.DS_Store
             README.md
+            app/config.local.php
+            data/**
+            uploads/20*/**
 
       - name: Wait before the last FTP attempt
         if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
@@ -101,3 +109,6 @@ jobs:
             **/.git*/**
             **/.DS_Store
             README.md
+            app/config.local.php
+            data/**
+            uploads/20*/**

@@ -1,0 +1,6 @@
+# Security contact for kalyankatwal.com.np — please report vulnerabilities privately.
+Contact: mailto:kalyankatwal2@gmail.com
+Expires: 2027-12-06T00:00:00.000Z
+Preferred-Languages: en, ne
+Canonical: https://kalyankatwal.com.np/.well-known/security.txt
+Policy: https://kalyankatwal.com.np/.well-known/security.txt

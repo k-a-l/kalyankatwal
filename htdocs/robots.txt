@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /super-admin/
+Disallow: /api/
+Disallow: /app/
+
+Sitemap: https://kalyankatwal.com.np/sitemap.xml

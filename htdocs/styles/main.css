@@ -71,3 +71,8 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .veil__bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(244,196,95,.2), var(--gold)); transform: translateX(-101%); }
 .veil.is-on .veil__bar::after { animation: sweep 1.05s var(--ease) .12s forwards; }
 @keyframes sweep { to { transform: none; } }
+
+/* the intro title is written into the sky behind the mountains (3D); keep the heading for screen readers & search */
+.has-sky-title .intro__title { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.has-sky-title .intro__kicker { margin-bottom: 6px; }
+.has-sky-title .intro__sub { font-size: clamp(30px, 3.6vw, 56px); }

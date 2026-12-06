@@ -638,3 +638,9 @@ em { font-family: var(--f-serif); font-style: italic; font-weight: 400; letter-s
 @media (max-width: 400px) { .nav__ride-dot { display: none; } }
 .nav__status { white-space: nowrap; }
 .scroll-cue { display: none; }
+
+/* contact form (published from the admin) */
+.contact__form { grid-column: 2 / 3; }
+.contact__form:empty { display: none; }
+.contact__form .kkc { margin-top: 0; max-width: none; }
+@media (max-width: 860px) { .contact__form { grid-column: 1 / -1; } }

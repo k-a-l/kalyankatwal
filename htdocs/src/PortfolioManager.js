@@ -1,4 +1,6 @@
-import { PROFILE, EXPERIENCE, SKILLS, PROJECTS, ARCHIVE, AI_WORK } from "./config.js";
+import { PROFILE, EXPERIENCE, SKILLS, SKILL_GROUPS, PROJECTS, ARCHIVE, AI_WORK } from "./config.js";
+import { SITE, track } from "./content.js";
+import { mountContactForm } from "./messagebox.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (s, el = document) => el.querySelector(s);
@@ -45,7 +47,7 @@ export class PortfolioManager {
           ${x.points.length ? `<ul class="points">${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<ul class="tags">${x.tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></li>`).join("")}</ol>`,
       workshop: `${head(D.workshop)}
         <p class="lede">The stack I reach for. In the world, each one floats around the workshop's core — select a tile to inspect it.</p>
-        <div class="skills">${["Backend", "AI", "Infrastructure", "Frontend", "Creative"].map(g => `<section><h3 class="mono sub">${g === "AI" ? "Python & AI" : g}</h3><ul>${SKILLS.filter(s => s.group === g).map(s => `<li data-skill="${esc(s.name)}"><strong>${esc(s.name)}</strong><span>${esc(s.desc)}</span></li>`).join("")}</ul></section>`).join("")}</div>`,
+        <div class="skills">${SKILL_GROUPS.filter(g => SKILLS.some(s => s.group === g.key)).map(g => `<section style="--group:${esc(g.color)}"><h3 class="mono sub">${esc(g.label || g.key)}</h3><ul>${SKILLS.filter(s => s.group === g.key).map(s => `<li data-skill="${esc(s.name)}"><strong>${esc(s.name)}</strong><span>${esc(s.desc)}</span></li>`).join("")}</ul></section>`).join("")}</div>`,
       ascent: `${head(D.ascent)}
         <p class="lede">${PROJECTS.length} projects stand along the switchbacks. Ride past them, or open any of them here.</p>
         <div class="projects">${PROJECTS.map((p, i) => `<article class="project"><button class="project__media" data-project="${i}" aria-label="Open ${esc(p.title)} details"><img src="${esc(p.image)}" alt="" loading="lazy" width="1600" height="1000"><span class="mono badge">${esc(p.status)}</span></button>
@@ -56,7 +58,8 @@ export class PortfolioManager {
       summit: `${head(D.summit)}
         <p class="lede">Have a product to build, a technical challenge to solve, or an interesting opportunity? Let's talk.</p>
         <a class="email" href="mailto:${esc(PROFILE.email)}">${esc(PROFILE.email)}${icon("arrow-up-right")}</a>
-        <div class="actions"><a class="btn btn--solid" href="mailto:${esc(PROFILE.email)}">${icon("send")}Start a conversation</a>${resume}</div>
+        <div class="actions">${SITE.chat?.enabled ? `<button class="btn btn--solid" data-action="message">${icon("message-circle")}Send me a message</button>` : `<a class="btn btn--solid" href="mailto:${esc(PROFILE.email)}">${icon("send")}Start a conversation</a>`}${resume}</div>
+        ${SITE.chat?.contact ? `<div data-contact-form></div>` : ""}
         <ul class="socials">${socials}</ul>
         <p class="mono status"><span class="dot"></span>${esc(PROFILE.availability)} · ${esc(PROFILE.location)}</p>
         <div class="actions"><button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride it again</button><a class="btn btn--ghost" href="classic/">${icon("layout")}Classic site</a></div>`,
@@ -67,6 +70,7 @@ export class PortfolioManager {
       <div class="panel__scroll">${html[d.id].replace('<h2 class="panel__title">', `<h2 class="panel__title" id="panel-title-${d.id}">`)}</div>
       <footer class="panel__foot"><button class="btn btn--solid" data-action="ride">${icon("bike")}Continue ride</button>${nx ? `<button class="btn btn--ghost" data-action="next:${nx.id}">${icon("skip-forward")}Skip to · ${esc(nx.name)}</button>` : `<button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride again</button>`}</footer></article>`; }).join("");
     window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
+    mountContactForm(this.root.querySelector("[data-contact-form]"));
   }
 
   bind() {
@@ -100,6 +104,7 @@ export class PortfolioManager {
 
   openProject(i) {
     const p = PROJECTS[i], dlg = $("[data-project-dialog]"); if (!p || !dlg) return;
+    track("project", p.title);
     $("[data-pd-img]", dlg).src = p.image; $("[data-pd-cat]", dlg).textContent = p.category; $("[data-pd-title]", dlg).textContent = p.title;
     $("[data-pd-desc]", dlg).textContent = p.desc + (p.ai ? ` AI: ${p.ai}` : "");
     $("[data-pd-features]", dlg).innerHTML = p.features.map(f => `<li>${esc(f)}</li>`).join("");
@@ -113,7 +118,7 @@ export class PortfolioManager {
   /* ---- in-world title cards & prompts ---- */
   showTitle(d, { last = false } = {}) {
     const t = $("[data-titlecard]");
-    $("[data-tc-index]", t).textContent = `${d.index} / 06`;
+    $("[data-tc-index]", t).textContent = `${d.index} / ${String(this.dest.length).padStart(2, "0")}`;
     $("[data-tc-kicker]", t).textContent = d.kicker;
     $("[data-tc-name]", t).textContent = d.name;
     $("[data-tc-heading]", t).innerHTML = `${esc(d.heading)} <em>${esc(d.sub)}</em>`;
@@ -143,6 +148,18 @@ export class PortfolioManager {
     window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
     t.querySelector("[data-go]").onclick = () => { t.classList.remove("is-on"); onGo(lm.dest); };
     t.classList.add("is-on"); clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove("is-on"), 5200);
+  }
+
+  /** Tooltip for a board placed along the road: its title and where it leads. */
+  showRoadBoard(spec, onGo) {
+    const t = $("[data-tooltip]"), L = spec.linkSpec || {};
+    let action = "";
+    if (L.type === "url" && /^https?:\/\//i.test(L.value || "")) action = `<a class="pill" href="${esc(L.value)}" target="_blank" rel="noopener">${icon("arrow-up-right")}Open ${esc(new URL(L.value).host.replace(/^www\./, ""))}</a>`;
+    else if (L.type === "destination" && this.dest.some(d => d.id === L.value)) { const d = this.dest.find(x => x.id === L.value); action = `<button class="pill" data-go>${icon("arrow-right")}Ride to ${esc(d.name)}</button>`; }
+    t.innerHTML = `<span class="mono">${esc(spec.label || "Along the road")}</span><strong>${esc(spec.title || "")}</strong>${spec.sub ? `<p>${esc(spec.sub)}</p>` : ""}${action}`;
+    window.lucide?.createIcons({ attrs: { "stroke-width": 1.6 } });
+    const go = t.querySelector("[data-go]"); if (go) go.onclick = () => { t.classList.remove("is-on"); onGo(L.value); };
+    t.classList.add("is-on"); clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove("is-on"), 6500);
   }
 
   setActiveNav(id) { $$("[data-nav-dest]").forEach(a => a.classList.toggle("is-active", a.dataset.navDest === id)); }

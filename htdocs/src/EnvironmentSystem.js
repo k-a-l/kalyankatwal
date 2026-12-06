@@ -5,10 +5,14 @@ import { buildBridge, buildGallery, buildWorkshop, buildMonoliths, buildSummit, 
 import { Water } from "./world/Water.js";
 import { buildPrayerFlags } from "./world/PrayerFlags.js";
 import { Atmosphere } from "./world/Atmosphere.js";
-import { buildBoards, buildBoudha } from "./world/Landmarks.js";
+import { buildBoudha } from "./world/Landmarks.js";
+import { BoardSet } from "./world/Boards.js";
 import { Culture } from "./world/Culture.js";
 import { Animals } from "./world/Animals.js";
 import { surfaceTextures, stupaEyesTexture } from "./utils/textures.js";
+import { Ambience } from "./world/Ambience.js";
+import { buildSkyCaves } from "./world/Desert.js";
+import { SITE } from "./content.js";
 
 /** Builds and animates everything that lives on the terrain. */
 export class EnvironmentSystem {
@@ -32,12 +36,13 @@ export class EnvironmentSystem {
     buildMonoliths(this, D.ascent.s); yield 0.22;
     buildSummit(this, D.summit.s); yield 0.25;
     if (this.summitCenter) this.vegetation.exclude(this.summitCenter.x, this.summitCenter.z, 70);
-    buildRoadside(this); yield 0.27;
-    buildBoards(this, this.sites.boards); buildBoudha(this, this.sites.boudha.center, this.sites.boudha.yaw); yield 0.29;
-    this.culture = new Culture(this); this.animals = new Animals(this); yield 0.31;
+    buildRoadside(this); this.skyCaves = buildSkyCaves(this); yield 0.27;
+    this.boardSet = new BoardSet(this, this.sites.boards, this.sites.roadBoards || []); buildBoudha(this, this.sites.boudha.center, this.sites.boudha.yaw); yield 0.29;
+    this.culture = new Culture(this); this.animals = SITE.world.animals !== false ? new Animals(this) : null; yield 0.31;
     this.water = new Water(this); yield 0.3;
     this.flags = buildPrayerFlags(this); yield 0.33;
-    this.atmosphere = new Atmosphere(this, this.noiseTex, this.preset); yield 0.36;
+    this.atmosphere = new Atmosphere(this, this.noiseTex, this.preset);
+    this.ambience = new Ambience(this, this.noiseTex, this.preset, { mist: SITE.world.mist, sand: SITE.world.sand }); yield 0.36;
     for (const p of this.vegetation.build()) yield 0.36 + p * 0.64;
     this.group.add(this.vegetation.group);
   }
@@ -49,6 +54,7 @@ export class EnvironmentSystem {
     this.culture?.update(dt, time, camPos);
     this.animals?.update(dt, time, camPos);
     this.atmosphere?.update(dt, time, light, colors.sun, colors.sky, colors.fog, weather);
+    this.ambience?.update(dt, time, camPos, light, colors, weather, this.scene);
     this.mats.glow.emissiveIntensity = light.night * 2.2 + light.golden * 0.2;
     this.mats.lamp.emissiveIntensity = 0.6 + light.night * 2.5;
     const w = this.workshop;
@@ -62,13 +68,7 @@ export class EnvironmentSystem {
         t.material.opacity = t.userData.hover ? 1 : 0.86;
       });
     }
-    if (this.boardTime) this.boardTime.value = time;
-    for (const b of this.boards || []) {
-      const u = b.screen.userData;
-      b.screen.position.y = u.baseY + Math.sin(time * 0.9 + u.phase) * 0.18;
-      const s = u.hover ? 1.04 : 1; b.screen.scale.setScalar(b.screen.scale.x + (s - b.screen.scale.x) * 0.12);
-      b.ring.rotation.z = time * 0.6 + u.phase; b.ring.position.y = b.center.y - 4.9 + Math.sin(time * 1.4 + u.phase) * 0.25;
-    }
+    this.boardSet?.update(dt, time, light);
     for (const m of this.monoliths || []) {
       const target = m.screen.userData.hover ? 1.0 : 0.55 + light.night * 0.6;
       m.screen.material.emissiveIntensity += (target - m.screen.material.emissiveIntensity) * 0.1;

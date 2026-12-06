@@ -63,6 +63,15 @@ export const EXPERIENCE = [
     desc: "Machine Learning Foundations, and the Computer Vision Lab — building towards NLP, deep learning and MLOps.", points: [], tags: ["Machine learning", "Computer vision"] },
 ];
 
+/** Skill groups (order, display label and colour). */
+export const SKILL_GROUPS = [
+  { key: "Backend", label: "Backend", color: "#3d7bff" },
+  { key: "AI", label: "Python & AI", color: "#f4c45f" },
+  { key: "Infrastructure", label: "Infrastructure", color: "#7b5cff" },
+  { key: "Frontend", label: "Frontend", color: "#c9ced6" },
+  { key: "Creative", label: "Creative", color: "#8fb3ff" },
+];
+
 export const SKILLS = [
   { name: "Java", group: "Backend", desc: "My primary language — services, tooling and teaching material." },
   { name: "Spring Boot", group: "Backend", desc: "Production microservices, Spring Security, JWT, scheduled jobs and data access." },
@@ -150,7 +159,7 @@ export const ROAD_POINTS = [
 ];
 
 export const DESTINATIONS = [
-  { id: "origin", section: "Intro", summary: "Software engineer from Kathmandu — backend systems, applied AI and interactive 3D.", index: "01", name: "The Origin", kicker: "Himalayan foothills", anchor: [30, -60],
+  { id: "origin", section: "Intro", summary: "Software engineer from Kathmandu — backend systems, applied AI and interactive 3D.", index: "01", name: "The Origin", kicker: "Terai plains", anchor: [30, -60],
     heading: "Kalyan Katwal", sub: "Building beyond the horizon.", hour: 7.1, weather: "misty",
     shot: { kind: "orbit", radius: 34, height: 9, speed: 0.06, side: 1 } },
   { id: "roots", section: "About", summary: "Who I am: a backend-focused engineer and teacher who has mentored 100+ students.", index: "02", name: "The Roots", kicker: "A Newar hill village", anchor: [-80, -640],
@@ -159,7 +168,7 @@ export const DESTINATIONS = [
   { id: "crossing", section: "Experience", summary: "Where I've worked: Pagoda Labs for kwant.ai, Seinxera, freelance backend work and years of teaching.", index: "03", name: "The Crossing", kicker: "Suspension bridge · Gorge", anchor: [150, -1200],
     heading: "Every crossing", sub: "is a commitment.", hour: 11.5, weather: "clear",
     shot: { kind: "side", radius: 70, height: -18, speed: 0.0, side: 1 } },
-  { id: "workshop", section: "Skills", summary: "What I work with: Java, Spring Boot, PostgreSQL, AWS, Docker — plus Python and applied AI.", index: "04", name: "The Workshop", kicker: "Built into the mountain", anchor: [-165, -1700],
+  { id: "workshop", section: "Skills", summary: "What I work with: Java, Spring Boot, PostgreSQL, AWS, Docker — plus Python and applied AI.", index: "04", name: "The Workshop", kicker: "Mustang canyon · cliff caves", anchor: [-165, -1700],
     heading: "Tools of the trade.", sub: "Chosen with care.", hour: 14.2, weather: "clear",
     shot: { kind: "orbit", radius: 34, height: 11, speed: 0.04, side: -1 } },
   { id: "ascent", section: "Projects", summary: "What I've built: Clipper (open-source AI), FixVo, kwant.ai work, microservices and more.", index: "05", name: "The Ascent", kicker: "Switchbacks to the pass", anchor: [60, -2350],
@@ -179,5 +188,10 @@ export const JOURNEY_TIME = [
 /** Optional GLTF overrides — leave empty to use the procedural models. */
 export const MODELS = { motorcycle: "" }; // e.g. "assets/models/motorcycle.glb"
 
-/** Altitude shown in the HUD: metres above sea level for world y. */
-export const altitudeOf = y => Math.round(1350 + y * 10);
+/** Altitude shown in the HUD: metres above sea level for world y — Terai plains (~180 m) to the high pass (5,070 m). */
+const ALTITUDE = [[-20, 60], [0, 120], [12, 180], [18, 300], [24, 700], [34, 1350], [79, 1750], [92, 2600], [140, 3300], [186, 3700], [280, 4300], [372, 5070], [700, 7400], [2000, 8848]];
+export const altitudeOf = y => {
+  if (y <= ALTITUDE[0][0]) return ALTITUDE[0][1];
+  for (let i = 1; i < ALTITUDE.length; i++) if (y <= ALTITUDE[i][0]) { const [y0, a0] = ALTITUDE[i - 1], [y1, a1] = ALTITUDE[i]; return Math.round(a0 + ((y - y0) / (y1 - y0)) * (a1 - a0)); }
+  return ALTITUDE[ALTITUDE.length - 1][1];
+};

@@ -180,11 +180,40 @@ export class RoadSystem {
 
     // asphalt
     this.asphaltMat = new THREE.MeshStandardMaterial({ map: textures.asphalt, roughnessMap: textures.asphaltRough, roughness: 0.92, metalness: 0, envMapIntensity: 0.6 });
+    // the tarmac gives way to dirt: patchy in the hills, packed ochre earth in Mustang, grey gravel up high
+    this.asphaltMat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRW;")
+        .replace("#include <fog_vertex>", "#include <fog_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+          varying vec3 vRW;
+          float rH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float rN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(rH(i), rH(i + vec2(1, 0)), f.x), mix(rH(i + vec2(0, 1)), rH(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          float zz = vRW.z;
+          float tw = smoothstep(-460.0, -250.0, zz), dw = smoothstep(-1380.0, -1540.0, zz) * (1.0 - smoothstep(-1990.0, -2140.0, zz)), hw = smoothstep(-2000.0, -2160.0, zz);
+          float nA = rN(vRW.xz * 0.06), nB = rN(vRW.xz * 0.55), nC = rN(vRW.xz * 2.3);
+          float patchy = smoothstep(0.42, 0.62, nA * 0.75 + nB * 0.25);
+          float dirt = clamp((1.0 - tw) * mix(patchy * 0.85, 1.0, max(dw, hw * 0.9)), 0.0, 1.0);
+          vec3 earth = mix(vec3(0.42, 0.36, 0.28), vec3(0.62, 0.47, 0.31), dw);
+          earth = mix(earth, vec3(0.5, 0.49, 0.47), hw);
+          earth *= 0.78 + nB * 0.25 + nC * 0.12;
+          diffuseColor.rgb = mix(diffuseColor.rgb, earth, dirt);`)
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n          roughnessFactor = mix(roughnessFactor, 1.0, dirt);");
+    };
+    this.asphaltMat.customProgramCacheKey = () => "kk-road-dirt";
     const asphalt = new THREE.Mesh(strip(hw => -hw, hw => hw, () => 0.16, 10, [0, 1]), this.asphaltMat);
     asphalt.receiveShadow = true; asphalt.name = "asphalt"; group.add(asphalt);
 
     // gravel shoulders (slightly lower, fading into terrain)
     const shoulderMat = new THREE.MeshStandardMaterial({ map: textures.gravel, roughness: 1, metalness: 0, color: 0xb9ab95 });
+    shoulderMat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSZ;").replace("#include <fog_vertex>", "#include <fog_vertex>\nvSZ = (modelMatrix * vec4(transformed, 1.0)).z;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSZ;").replace("#include <map_fragment>", `#include <map_fragment>
+        float sdw = smoothstep(-1380.0, -1540.0, vSZ) * (1.0 - smoothstep(-1990.0, -2140.0, vSZ));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 0.98, 0.74), sdw);`);
+    };
+    shoulderMat.customProgramCacheKey = () => "kk-shoulder";
     for (const side of [-1, 1]) {
       const g = strip(hw => side * hw, hw => side * (hw + 1.9), (lat, hw) => 0.1 - Math.max(0, Math.abs(lat) - hw) * 0.18, 4, [0, 1]);
       const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; group.add(m);

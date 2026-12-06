@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../utils/noise.js";
 import { smoothstep, clamp } from "../utils/math.js";
 import { WORLD, RIVER_BED } from "../TerrainSystem.js";
+import { terai as teraiW, desert as desertW } from "./Biomes.js";
 
 const col = (g, c, jitter = 0, rnd = Math.random) => {
   const n = g.attributes.position.count, arr = new Float32Array(n * 3), base = new THREE.Color(c), t = new THREE.Color();
@@ -145,7 +146,7 @@ export class Vegetation {
   /** returns { type, scale } or null for a candidate point */
   pick(x, z, h, slope, dRoad, rnd) {
     const p = clamp((120 - z) / 3150, 0, 1);
-    if (h < RIVER_BED + 3) return null;
+    if (h < RIVER_BED + 3 && Math.abs(z - this.terrain.riverZ(x)) < 230) return null;
     const snowLine = this.terrain.uniforms ? this.terrain.uniforms.uSnowLine.value : 470;
     if (h > snowLine - 20) return rnd() < 0.18 ? { t: "rock", s: 0.8 + rnd() * 3.2 } : null;
     const dV = Math.hypot(x - this.terrain.village.x, z - this.terrain.village.y);
@@ -163,6 +164,24 @@ export class Vegetation {
       return null;
     }
     const forest = smoothstep(0.35, 0.65, n);
+    // Mustang desert: almost bare — scattered junipers, thorny shrubs and boulders; poplars only by water
+    const dw = desertW(z);
+    if (dw > 0.5 || (dw > 0 && rnd() < dw)) {
+      const u = rnd();
+      if (u < 0.035) return { t: "bush", s: 0.8 + rnd() * 1.4 };
+      if (u < 0.05 && dRoad < 260) return { t: "pine", s: 4 + rnd() * 3 };
+      if (u < 0.12) return { t: "rock", s: 0.6 + rnd() * 3.4 };
+      return null;
+    }
+    // Terai: sal forest patches, mango & bamboo groves, open paddy plains near the road
+    const tw = teraiW(z);
+    if (tw > 0.5 || (tw > 0 && rnd() < tw)) {
+      const u = rnd(), open = 1 - smoothstep(60, 420, dRoad) * 0.65;
+      if (u < (0.55 * forest + 0.08) * (1 - open * 0.75)) return rnd() < 0.8 ? { t: "broad", s: 11 + rnd() * 9 } : { t: "bamboo", s: 8 + rnd() * 5 };
+      if (u < 0.07 + 0.05 * forest) return { t: "broad", s: 7 + rnd() * 6 };
+      if (u < 0.1) return { t: "bush", s: 1 + rnd() * 1.4 };
+      return null;
+    }
     if (alt < 120) { // foothills: broadleaf + rhododendron, bamboo near water
       const u = rnd();
       if (u < 0.45 * forest + 0.05) return rnd() < 0.45 ? { t: "rhodo", s: 5 + rnd() * 4 } : { t: "broad", s: 8 + rnd() * 7 };
@@ -245,7 +264,7 @@ export class Vegetation {
           const side = rnd() < 0.5 ? -1 : 1, lat = side * (this.road.width[i] / 2 + 2.2 + rnd() * 26);
           const x = this.road.pos[i3] + this.road.right[i3] * lat + (rnd() - 0.5) * 4, z = this.road.pos[i3 + 2] + this.road.right[i3 + 2] * lat + (rnd() - 0.5) * 4;
           const h = this.terrain.height(x, z);
-          if (h > 330 || h < RIVER_BED + 4 || this.excluded(x, z)) continue;
+          if (h > 330 || (h < RIVER_BED + 4 && Math.abs(z - this.terrain.riverZ(x)) < 230) || this.excluded(x, z) || desertW(z) > rnd() * 1.4) continue;
           (rnd() < 0.08 && h < 200 ? flowers : grass).push([x, h - 0.05, z, rnd()]);
         }
       }

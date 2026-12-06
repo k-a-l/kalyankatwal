@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createNoise2D, fbm, ridged } from "./utils/noise.js";
 import { clamp, lerp, smoothstep } from "./utils/math.js";
 import { FLAG_BRIDGE } from "./RoadSystem.js";
+import { terai as teraiW, desert as desertW, BIOME_GLSL } from "./world/Biomes.js";
 
 export const WORLD = { minX: -1400, maxX: 1400, minZ: -4200, maxZ: 400, chunk: 400 };
 export const RIVER_BED = 6;
@@ -46,6 +47,21 @@ export class TerrainSystem {
     let h = 10 + p * 352;
     h += n1 * (14 + 36 * p) + (r1 - 0.4) * 22 * (0.4 + p);
     h += valley * (55 + 360 * p) * (0.5 + 0.55 * r1) + valley * valley * 120 * fbm(this.n3, x / 900, z / 900, 3);
+    // Terai: flat alluvial plain (paddies, sal forest), the Chure hills rising only far from the road
+    const tw = teraiW(z);
+    if (tw > 0) {
+      const chure = smoothstep(650, 1350, dRoad);
+      const plain = 11.5 + n1 * 1.8 + fbm(this.n3, x / 260, z / 260, 2) * 1.4 + chure * (40 + 170 * (0.5 + 0.5 * r1));
+      h = lerp(h, plain, tw);
+    }
+    // Mustang: wind-carved layered cliffs and flat-topped mesas away from the road
+    const dw = desertW(z);
+    if (dw > 0) {
+      const step = 7 + 9 * (fbm(this.n4, x / 330, z / 330, 2) * 0.5 + 0.5), k = h / step, f = k - Math.floor(k);
+      const layered = (Math.floor(k) + smoothstep(0.45, 0.95, f)) * step;
+      h = lerp(h, layered, dw * 0.32 * smoothstep(40, 160, dRoad) * smoothstep(-0.2, 0.5, this.n3(x / 520, z / 520)));
+      h += dw * smoothstep(80, 300, dRoad) * ridged(this.n2, x / 120, z / 120, 3) * 18;
+    }
 
     // the cloud basin north of the pass: lower land the cloud sea can fill
     const basin = smoothstep(-2900, -3060, z) * (1 - smoothstep(-3600, -3800, z));
@@ -56,7 +72,8 @@ export class TerrainSystem {
     if (clear > 0) h = lerp(h, Math.min(h, 225 + n1 * 45 + r1 * 30), clear);
     // great Himalayan range to the north (rises out of the clouds)
     const north = smoothstep(-3750, -4180, z);
-    if (north > 0) { const rg = ridged(this.n4, x / 640, z / 640, 7); h += north * (360 + 1150 * Math.pow(rg, 1.35) + 90 * ridged(this.n2, x / 150, z / 150, 4)) * (0.75 + 0.25 * Math.cos(x / 700)); }
+    // beyond the pass the land falls away under the sea of clouds; only a few summits break through (the great peaks stand further north)
+    if (north > 0) { const m = fbm(this.n4, x / 900, z / 900, 3) * 0.5 + 0.5, rg = ridged(this.n4, x / 420, z / 420, 5); h = lerp(h, 200 + 240 * Math.pow(m, 2.2) + 70 * rg, north); }
     h = Math.max(h, 374 - Math.max(0, dS - 34) * 0.95 + n1 * 6);
 
     // river gorge
@@ -96,14 +113,16 @@ export class TerrainSystem {
   dataAt(x, z, h) {
     const moist = fbm(this.n3, x / 160, z / 160, 3) * 0.5 + 0.5;
     const dV = Math.hypot(x - this.village.x, z - this.village.y);
-    const terr = (1 - smoothstep(110, 240, dV)) * smoothstep(-0.2, 0.4, this.n2(x / 90, z / 90));
+    let terr = (1 - smoothstep(110, 240, dV)) * smoothstep(-0.2, 0.4, this.n2(x / 90, z / 90));
+    const tw = teraiW(z);
+    if (tw > 0) terr = Math.max(terr, tw * (1 - smoothstep(300, 760, this.road.approxDistance(x, z))) * smoothstep(-0.35, 0.05, this.n2(x / 140, z / 140)) * (h < 24 ? 1 : 0));
     const field = (this.n4(Math.floor(x / 26) * 0.37, Math.floor(z / 18) * 0.41) * 0.5 + 0.5);
     let gravel = 0;
     if (this.road.approxDistance(x, z) < 20) {
       const nr = this.road.nearest(x, z, 22, this.tmp);
       if (nr) { const hw = this.road.width[nr.i] / 2; gravel = (1 - smoothstep(hw + 2, hw + 6, nr.dist)) * 0.85; }
     }
-    if (h < RIVER_BED + 7) gravel = Math.max(gravel, 1 - smoothstep(RIVER_BED + 2, RIVER_BED + 7, h));
+    if (h < RIVER_BED + 7 && Math.abs(z - this.riverZ(x)) < 230) gravel = Math.max(gravel, 1 - smoothstep(RIVER_BED + 2, RIVER_BED + 7, h));
     return [moist, terr, field, gravel];
   }
 
@@ -115,6 +134,7 @@ export class TerrainSystem {
       uDry: { value: new THREE.Color() }, uRock: { value: new THREE.Color() }, uSnow: { value: new THREE.Color() },
       uField1: { value: new THREE.Color() }, uField2: { value: new THREE.Color() }, uField3: { value: new THREE.Color() },
       uGravel: { value: new THREE.Color() }, uSnowLine: { value: 470 }, uWet: { value: 0 },
+      uSandA: { value: new THREE.Color(0xbf8a55) }, uSandB: { value: new THREE.Color(0x9b5a3c) }, uSandC: { value: new THREE.Color(0xcdb48a) },
     });
     this.setSeason("monsoon");
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
@@ -126,7 +146,8 @@ export class TerrainSystem {
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", `#include <common>
           uniform sampler2D uNoise; uniform vec3 uGrassA, uGrassB, uForest, uDry, uRock, uSnow, uField1, uField2, uField3, uGravel;
-          uniform float uSnowLine, uWet; varying vec4 vData; varying vec3 vTW; varying vec3 vTN;`)
+          uniform float uSnowLine, uWet; uniform vec3 uSandA, uSandB, uSandC; varying vec4 vData; varying vec3 vTW; varying vec3 vTN;
+          ${BIOME_GLSL}`)
         .replace("#include <color_fragment>", `
           float nA = texture2D(uNoise, vTW.xz * 0.0045).r;
           float nB = texture2D(uNoise, vTW.xz * 0.041).g;
@@ -146,8 +167,33 @@ export class TerrainSystem {
           field *= 0.8 + nB * 0.3 + nC * 0.1;
           col = mix(col, field, vData.y * 0.85 * (1.0 - smoothstep(0.32, 0.5, slope)));
           // exposed rock on steep slopes
-          float rockMask = smoothstep(0.34 + nB * 0.12, 0.55 + nB * 0.1, slope);
+          float rockMask = smoothstep(0.34 + nB * 0.12, 0.55 + nB * 0.1, slope) * (1.0 - kkDesert(vTW.z) * 0.85);
           col = mix(col, uRock * (0.72 + nC * 0.5) * (0.86 + 0.14 * sin(h * 0.42 + nA * 9.0)) * mix(vec3(1.0), vec3(0.92, 0.95, 1.04), smoothstep(200.0, 600.0, h)), rockMask);
+          // field bunds (earth ridges between paddies and terraces)
+          vec2 fq = abs(fract(vTW.xz / vec2(26.0, 18.0)) - 0.5);
+          float bund = smoothstep(0.455, 0.49, max(fq.x, fq.y));
+          col = mix(col, vec3(0.36, 0.3, 0.2) * (0.9 + nB * 0.2), bund * vData.y * 0.55);
+          // Terai: a few flooded paddies reflecting the sky, warmer lush greens
+          float tw = kkTerai(vTW.z);
+          float flood = step(fid, 0.24) * vData.y * tw * (1.0 - bund);
+          col = mix(col, vec3(0.42, 0.55, 0.56) * (0.85 + nA * 0.2), flood * 0.55);
+          col = mix(col, col * vec3(1.04, 1.06, 0.9), tw * 0.5);
+          // Mustang desert: ochre & red layered cliffs, pale sand on the flats, dark varnish streaks
+          float dw = kkDesert(vTW.z);
+          if (dw > 0.001) {
+            float warp = nA * 6.0 + nB * 2.0;
+            float band = sin(h * 0.45 + vTW.x * 0.004 + warp) * 0.5 + 0.5;
+            float fine = sin(h * 1.9 + warp * 2.0) * 0.5 + 0.5;
+            vec3 cliff = mix(uSandA, uSandB, smoothstep(0.35, 0.92, band) * 0.65);
+            cliff *= 0.88 + fine * 0.14;
+            float flute = texture2D(uNoise, vec2((vTW.x + vTW.z) * 0.07, h * 0.012)).r;
+            cliff *= 0.8 + flute * 0.32;
+            vec3 flat_ = mix(uSandC, uSandA, 0.3 + nB * 0.45) * (0.86 + nC * 0.16);
+            vec3 desertCol = mix(flat_, cliff, smoothstep(0.14, 0.4, slope + (nB - 0.5) * 0.15));
+            desertCol = mix(desertCol, desertCol * vec3(0.8, 0.86, 0.62), smoothstep(0.62, 0.8, vData.x) * 0.22 * (1.0 - slope));
+            col = mix(col, desertCol, dw);
+            flood *= 0.0;
+          }
           // gravel: road shoulders and riverbeds
           col = mix(col, uGravel * (0.85 + nC * 0.3), vData.w);
           // snow
@@ -158,7 +204,8 @@ export class TerrainSystem {
           diffuseColor.rgb *= col;`)
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.55, snow * 0.6);
-          roughnessFactor = mix(roughnessFactor, 0.35, uWet * (1.0 - snow));`)
+          roughnessFactor = mix(roughnessFactor, 0.35, uWet * (1.0 - snow));
+          roughnessFactor = mix(roughnessFactor, 0.18, flood);`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
           // procedural detail normals: rock gets craggy, meadows get gentle undulation
           float dS1 = 0.028, dS2 = 0.13, dE = 0.5;
@@ -288,37 +335,5 @@ export class TerrainSystem {
 
   regenerate() {
     for (const c of this.chunks) for (let l = 0; l < 2; l++) if (c.geos[l] && c.lod !== l) { c.geos[l].dispose(); c.geos[l] = null; }
-  }
-
-  /** Distant mountain silhouettes beyond the playable terrain. */
-  buildBackdrop() {
-    const g = new THREE.CylinderGeometry(6200, 6200, 1, 720, 40, true);
-    const pos = g.attributes.position;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      const a = Math.atan2(v.z, v.x), t = v.y + 0.5; // 0 bottom .. 1 top
-      const north = Math.max(0, -Math.sin(a)) ** 0.7; // bigger peaks to the north (-z)
-      const ridge = ridged(this.n4, Math.cos(a) * 3.2 + 10, Math.sin(a) * 3.2 + 10, 6);
-      const detail = fbm(this.n2, Math.cos(a) * 14 + t * 2, Math.sin(a) * 14, 4) * 0.5 + 0.5;
-      const peak = 220 + north * 1700 * Math.pow(ridge, 1.3) + ridge * 380 + detail * 120;
-      v.y = -200 + t * peak;
-      const r = 6200 - Math.pow(t, 0.8) * 900 * (0.5 + ridge);
-      v.x = Math.cos(a) * r; v.z = Math.sin(a) * r - 1500;
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.computeVertexNormals();
-    // colour by altitude and slope: dark rock, snow on gentler faces, blue haze at the base
-    const nor = g.attributes.normal, colA = new Float32Array(pos.count * 3), cc = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i), ny = Math.abs(nor.getY(i)), n = this.n3(pos.getX(i) / 90, y / 70) * 0.5 + 0.5;
-      const snow = smoothstep(420 - n * 140, 560 - n * 120, y) * smoothstep(0.25, 0.55, ny + n * 0.2);
-      cc.setRGB(0.3 + n * 0.08, 0.32 + n * 0.08, 0.36 + n * 0.08).lerp(new THREE.Color(0.95, 0.97, 1.0), snow);
-      colA.set([cc.r, cc.g, cc.b], i * 3);
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(colA, 3));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.BackSide, envMapIntensity: 0.5, flatShading: false });
-    const m = new THREE.Mesh(g, mat); m.name = "backdrop";
-    return m;
   }
 }

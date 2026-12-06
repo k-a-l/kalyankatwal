@@ -1,7 +1,7 @@
-# kalyankatwal.com.np — caching
-# HTML, CSS and JS revalidate on every visit (cheap 304s) so deploys show up immediately;
-# images and models can be cached for a week.
-DirectoryIndex index.html
+# kalyankatwal.com.np
+# index.php adds the published SEO text to index.html; index.html still works on its own.
+# Keep this file conservative: InfinityFree rejects many .htaccess options (no "Options" lines).
+DirectoryIndex index.php index.html
 
 <IfModule mod_expires.c>
   ExpiresActive On
@@ -9,14 +9,27 @@ DirectoryIndex index.html
   ExpiresByType text/css "access plus 0 seconds"
   ExpiresByType application/javascript "access plus 0 seconds"
   ExpiresByType text/javascript "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html?|css|js|mjs)$">
+  # HTML, CSS, JS and the published content revalidate on every visit (cheap 304s).
+  <FilesMatch "\.(html?|css|js|mjs|json|php)$">
     Header set Cache-Control "no-cache, must-revalidate"
     Header unset Expires
   </FilesMatch>
-  <FilesMatch "\.(svg|webp|png|jpg|ico|glb|gltf|ktx2)$">
+  <FilesMatch "\.(svg|webp|png|jpe?g|gif|avif|ico|glb|gltf|ktx2|woff2?)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/json .json
+  AddType text/plain .txt
+  AddType image/avif .avif
+  AddType model/gltf-binary .glb
 </IfModule>

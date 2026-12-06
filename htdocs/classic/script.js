@@ -1,4 +1,9 @@
 import * as WORLD from "../src/config.js"; // single source of truth shared with the 3D homepage
+import { SITE, loadContent, mountAnnouncement, track, trackLinks } from "../src/content.js";
+import { mountMessageBox, mountContactForm } from "../src/messagebox.js";
+
+// Content published from the admin (falls back to the built-in content below if unavailable)
+await loadContent("../", "classic");
 /* =========================================================
    KALYAN KATWAL — PORTFOLIO
    Vanilla JS · GSAP + ScrollTrigger · Lenis · Three.js
@@ -200,13 +205,21 @@ const CONFIG = {
 /* Shared content from the 3D world's config (src/config.js) */
 {
   const fix = u => (u && !/^(https?:|mailto:|tel:|\.\.\/)/.test(u) ? "../" + u : u);
-  CONFIG.resume = fix(WORLD.PROFILE.resume);
+  const P = WORLD.PROFILE;
+  if (SITE.loaded) {
+    Object.assign(CONFIG, { name: P.name, shortName: P.firstName || P.name.split(" ")[0], role: P.classicRole || P.title, email: P.email, phone: P.phone, location: P.location, timezone: P.timezone || CONFIG.timezone, availability: P.availability, portrait: fix(P.portrait) || CONFIG.portrait });
+    CONFIG.socials = P.socials.filter(x => x.label !== "Email" && !/^mailto:/i.test(x.url || ""));
+    const K = SITE.classic;
+    if (K?.services?.length) CONFIG.services = K.services.map(x => ({ title: x.title, desc: x.desc, tags: x.tags || [], art: x.art || "code" }));
+    if (K?.stats?.length) CONFIG.stats = K.stats.map(x => ({ value: x.value, suffix: x.suffix || "", ...(x.pad ? { pad: x.pad } : {}), label: x.label }));
+    if (K?.playground?.length) CONFIG.playground = K.playground.map(x => ({ word: x.word, caption: x.caption }));
+  }
+  CONFIG.resume = fix(P.resume);
   CONFIG.experience = WORLD.EXPERIENCE;
   CONFIG.projects = WORLD.PROJECTS.map(p => ({ ...p, image: fix(p.image), desc: p.ai ? `${p.desc} AI: ${p.ai}` : p.desc, features: p.ai ? [...p.features, `AI — ${p.ai}`] : p.features }));
-  CONFIG.archive = WORLD.ARCHIVE.map(a => ({ ...a, stack: "" }));
-  const colors = { Backend: "#3d7bff", AI: "#f4c45f", Infrastructure: "#7b5cff", Frontend: "#c9ced6", Creative: "#8fb3ff" };
-  CONFIG.technologies = Object.keys(colors).map(g => ({ category: g === "AI" ? "Python & AI" : g, color: colors[g], items: WORLD.SKILLS.filter(s => s.group === g).map(({ name, desc }) => ({ name, desc })) })).filter(c => c.items.length);
-  CONFIG.services.splice(2, 0, { title: "Applied AI & Python", desc: "Whisper speech-to-text, local LLMs with Ollama, text-to-speech and AI-assisted document analysis — used where it genuinely helps.", tags: ["Python", "Whisper", "Ollama", "LLMs"], art: "orbit" });
+  CONFIG.archive = WORLD.ARCHIVE.map(a => ({ ...a, stack: a.stack || "" }));
+  CONFIG.technologies = WORLD.SKILL_GROUPS.map(g => ({ category: g.label || g.key, color: g.color, items: WORLD.SKILLS.filter(x => x.group === g.key).map(({ name, desc }) => ({ name, desc })) })).filter(c => c.items.length);
+  if (!SITE.loaded) CONFIG.services.splice(2, 0, { title: "Applied AI & Python", desc: "Whisper speech-to-text, local LLMs with Ollama, text-to-speech and AI-assisted document analysis — used where it genuinely helps.", tags: ["Python", "Whisper", "Ollama", "LLMs"], art: "orbit" });
 }
 
 
@@ -1304,6 +1317,16 @@ async function boot() {
   });
 
   $("[data-totop]")?.addEventListener("click", e => { e.preventDefault(); scrollToTarget("#home"); });
+  // messages, contact form, banner and private visit statistics (all switchable in the admin)
+  const box = mountMessageBox({ placement: "fab" });
+  mountContactForm($("[data-contact-form]"));
+  if (box && SITE.chat?.enabled) $$("[data-cfg-href=email].btn").forEach(b => b.addEventListener("click", e => { e.preventDefault(); box.open(); }));
+  mountAnnouncement(() => box?.open());
+  trackLinks(document); track("view");
+  if ("IntersectionObserver" in window) {
+    const seen = new Set(), io = new IntersectionObserver(es => es.forEach(en => { const id = en.target.id; if (en.isIntersecting && !seen.has(id)) { seen.add(id); track("section", id); } }), { threshold: 0.4 });
+    $$("section[id]").forEach(sec => io.observe(sec));
+  }
   window.addEventListener("pagehide", e => { if (!e.persisted) STATE.cleanups.splice(0).forEach(fn => { try { fn(); } catch {} }); });
   mqReduce.addEventListener?.("change", () => location.reload());
 }
