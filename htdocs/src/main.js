@@ -111,10 +111,10 @@ const ui = {
   closeMap() { show($("[data-bigmap-wrap]"), false); },
   closeAll() { for (const s of ["[data-bigmap-wrap]", "[data-settings-sheet]", "[data-menu-sheet]"]) if (!$(s).hidden) show($(s), false); },
   action(a) {
-    if (a === "start") { world.portfolio.close(); if (world.state === "intro") begin(); else { world.setMode("guided"); world.depart(); } }
+    if (a === "start") { world.portfolio.close(); if (world.state === "intro") begin(); else world.resumeRide(); }
     if (a === "map") { world.portfolio.close(); ui.openMap(); }
     if (a === "restart") world.restart();
-    if (a === "ride") { world.portfolio.close(); if (world.bike.mode === "guided" && world.arrived) world.depart(); ui.toast(world.bike.mode === "guided" ? "Back on the road" : "Free ride · use the controls"); }
+    if (a === "ride") { const more = world.resumeRide(); if (more != null) ui.toast(more ? "Back on the road" : "End of the road · free ride, or ride it again"); }
     if (a.startsWith("next:")) world.travel(a.slice(5), { open: true });
     if (a === "message") { if (msgBox) msgBox.open(); else location.href = `mailto:${PROFILE.email}`; }
   },
@@ -269,7 +269,7 @@ function bindUI() {
   $$("[data-nav-dest]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); world.travel(a.dataset.navDest, { open: true }); }));
   // title card
   $("[data-tc-explore]").addEventListener("click", () => world.explore());
-  $("[data-tc-continue]").addEventListener("click", () => { world.portfolio.close(); if (world.bike.mode !== "guided") world.setMode("guided"); world.depart(); });
+  $("[data-tc-continue]").addEventListener("click", () => world.resumeRide());
   $("[data-tc-restart]").addEventListener("click", () => world.restart());
   // route navigator: one tap to the next stop (or ride again at the end); the ring opens the journey map
   $("[data-skip]")?.addEventListener("click", e => { e.currentTarget.blur(); navigator.vibrate?.(12); if (world.upcoming()) world.skipNext(); else world.restart(); });

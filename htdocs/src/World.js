@@ -285,9 +285,27 @@ export class World {
     return this.bike.position.clone();
   }
 
+  /** "Continue ride": back on the road towards the next stop, from any stop and either ride mode. */
+  resumeRide() {
+    if (this.state !== "running") return null;
+    this.portfolio.close();
+    if (!this.destinations.some(d => d.s > this.bike.s + 8)) { this.freeRide(); return false; } // past the last stop
+    if (this.bike.mode !== "guided") this.setMode("guided");
+    this.depart();
+    return true;
+  }
+
+  /** End of the road: nowhere left to ride to, so hand the controls and the camera back to the rider. */
+  freeRide() {
+    if (this.bike.mode !== "manual") this.setMode("manual");
+    else { this.cam.setCinematic(null); this.portfolio.hideTitle(); this.arrived = null; }
+    this.cam.blend = 0;
+  }
+
   depart() {
     this.portfolio.hideTitle(); this.cam.setCinematic(null); this.cam.blend = 0;
-    if (this.arrived?.id === "summit") { this.arrived = null; return; }
+    // at the summit there is no next stop — leaving the shot used to re-trigger the arrival at once (stuck on the board)
+    if (this.arrived?.id === "summit") { this.freeRide(); return; }
     this.nextStop();
   }
 
@@ -307,6 +325,9 @@ export class World {
   async _travel(d, open) {
     this._travelTarget = d;
     if (this.state === "intro") this.ui.hideIntro(), this.start();
+    // arriving at a stop (board shot, title card, Continue ride) belongs to the guided ride: leave free ride first,
+    // otherwise "Continue ride" had nothing to resume and the camera stayed on the board
+    if (this.bike.mode !== "guided") this.setMode("guided");
     await this.ui.veil(true, d);
     this.bike.teleport(Math.max(14, d.s));
     this.bike.stopAt = d.s; this.weather.current = { ...this.weather.target };
@@ -362,6 +383,10 @@ export class World {
       bike.boost = this.input.boost;
     } else { bike.input = { throttle: 0, brake: 0, steer: 0, hold: true }; bike.paused = true; }
     if (this.state === "running" && !this.portfolio.openId) bike.paused = false;
+    if (this.state === "running" && bike.mode === "manual" && this.cam.cinematic && !this.portfolio.openId) {
+      const i = bike.input || {};
+      if (i.throttle > 0 || i.brake > 0 || Math.abs(i.steer || 0) > 0.1 || Math.abs(bike.v) > 1.5) { this.cam.setCinematic(null); this.cam.blend = 0; this.portfolio.hideTitle(); this.arrived = null; }
+    }
     bike.update(dt, t);
     { // the bike changes at the edge of the Terai, hidden in a cloud of dust
       const style = this.bikeStyleAt(bike.position.z);
