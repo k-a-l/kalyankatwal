@@ -60,7 +60,7 @@
       <button class="btn btn--ghost btn--sound" data-sound-intro aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i>Sound on</button>
     </div>
     <p class="intro__classic"><a href="classic/">Prefer a quick, lightweight page? <strong>Open the classic site →</strong></a></p>
-    <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · <span class="kbd">M</span> map · <span class="kbd">N</span> next stop · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
+    <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · drag to look around · <span class="kbd">M</span> map · <span class="kbd">N</span> next stop · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
   </section>
 
   <!-- HUD -->
@@ -78,7 +78,16 @@
       <div class="tools">
         <a class="classic-link" href="classic/" title="Lightweight version without 3D"><i data-lucide="layout-template" aria-hidden="true"></i><span>Classic site</span></a>
         <button class="tool tool--mode" data-mode-toggle aria-label="Switch between guided ride and free ride"><span data-mode-label>Guided</span></button>
-        <button class="tool" data-camera aria-label="Change camera (C)"><i data-lucide="video" aria-hidden="true"></i></button>
+        <div class="cam" data-cam>
+          <button class="tool tool--cam" type="button" data-camera aria-haspopup="menu" aria-expanded="false" aria-controls="cam-menu" aria-label="Camera: Auto. Change camera (C)"><i data-lucide="video" aria-hidden="true"></i><span class="tool__label" data-cam-label>Auto</span><i class="tool__chev" data-lucide="chevron-down" aria-hidden="true"></i></button>
+          <div class="cam-menu" id="cam-menu" role="menu" aria-label="Camera" data-cam-menu hidden>
+            <p class="cam-menu__title mono" aria-hidden="true">Camera <span>C</span></p>
+            <div class="cam-menu__list" data-cam-list></div>
+            <div class="cam-menu__sep" role="separator"></div>
+            <button class="cam-menu__item" type="button" role="menuitem" data-cam-reset><i data-lucide="rotate-ccw" aria-hidden="true"></i><span><b>Reset view</b><small data-cam-reset-hint>Back to the camera's own angle</small></span><kbd>R</kbd></button>
+            <p class="cam-menu__hint" data-cam-hint>Drag the scene to look around in any camera · ctrl + scroll to zoom · double-click to reset</p>
+          </div>
+        </div>
         <button class="tool" data-sound aria-label="Sound" aria-pressed="false"><i data-lucide="volume-x" aria-hidden="true"></i></button>
         <button class="tool" data-map aria-label="Journey map (M)"><i data-lucide="map" aria-hidden="true"></i></button>
         <button class="tool tool--msg" data-msgbox aria-label="Send me a message" hidden><i data-lucide="message-circle" aria-hidden="true"></i></button>
@@ -175,7 +184,7 @@
     <label>Time of day<select data-set="time"><option value="journey">Follow the journey</option><option value="5.6">Dawn</option><option value="8">Morning</option><option value="12.5">Noon</option><option value="16.8">Golden hour</option><option value="18.1">Sunset</option><option value="18.9">Blue hour</option><option value="23">Night</option></select></label>
     <label>Weather<select data-set="weather"><option value="auto">Follow the journey</option><option value="clear">Clear</option><option value="misty">Misty</option><option value="cloudy">Cloudy</option><option value="rain">Light rain</option><option value="fog">Mountain fog</option></select></label>
     <label>Season<select data-set="season"><option value="monsoon">Monsoon greenery</option><option value="autumn">Autumn</option><option value="winter">Winter snow</option></select></label>
-    <label>Camera<select data-set="camera"><option value="chase">Chase</option><option value="aerial">Drone</option><option value="side">Side tracking</option><option value="low">Low angle</option><option value="firstperson">First person</option><option value="orbit">Orbit (drag)</option></select></label>
+    <label>Camera<select data-set="camera"><option value="auto">Auto</option><option value="chase">Third person</option><option value="firstperson">First person</option><option value="aerial">Aerial</option><option value="orbit">Free view</option><option value="side">Side</option><option value="low">Low angle</option></select></label>
     <label>Volume<input type="range" min="0" max="1" step="0.05" value="0.7" data-set="volume"></label>
     <label class="check"><input type="checkbox" data-set="fps"> Show FPS</label>
     <p class="mono note">Quality: <span data-quality-current>auto</span> · vegetation density applies on reload.</p>

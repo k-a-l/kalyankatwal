@@ -15,7 +15,7 @@ final class Settings
         'world.bike_style' => 'auto', 'world.bike_paint' => '#1d3f6e', 'world.bike_trim' => '#d9dde3', 'world.dirt_paint' => '#e8641c', 'world.rider_accent' => '#3d7bff',
         'world.season' => 'monsoon', 'world.weather' => 'auto', 'world.time_mode' => 'journey', 'world.fixed_hour' => '10',
         'world.cruise_kmh' => '75', 'world.dwell_seconds' => '15', 'world.animals' => '1', 'world.yeti' => '1', 'world.mist' => '1', 'world.sand' => '1',
-        'world.title_3d' => '1', 'world.intro_title' => '',
+        'world.title_3d' => '1', 'world.intro_title' => '', 'world.camera' => 'auto',
         'boards.mode' => 'mix', 'boards.scale' => '1', 'boards.accent' => '#f4c45f', 'boards.bg' => '#0e1828', 'boards.text' => '#ffffff', 'boards.road' => '1',
         'boards.footer' => 'TAP / CLICK FOR FULL DETAILS',
         'chat.enabled' => '1', 'chat.title' => 'Message Kalyan', 'chat.welcome' => 'Hi! Ask me anything about my work or leave a message. Add your email and my reply comes straight to your inbox.',

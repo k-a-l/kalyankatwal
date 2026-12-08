@@ -1,6 +1,6 @@
 import { World } from "./World.js";
 import { PerformanceManager } from "./PerformanceManager.js";
-import { cameraLabel } from "./CameraController.js";
+import { cameraLabel, CAMERA_CHOICES } from "./CameraController.js";
 import { SITE, loadContent, mountAnnouncement, track, trackLinks } from "./content.js";
 import { mountMessageBox } from "./messagebox.js";
 import { PROFILE, DESTINATIONS } from "./config.js";
@@ -109,7 +109,7 @@ const ui = {
   toggleMap() { const m = $("[data-bigmap-wrap]"); m.hidden ? ui.openMap() : ui.closeMap(); },
   openMap() { ui.closeAll(); show($("[data-bigmap-wrap]"), true); setTimeout(() => $("[data-bigmap-wrap] [data-go]")?.focus(), 60); },
   closeMap() { show($("[data-bigmap-wrap]"), false); },
-  closeAll() { for (const s of ["[data-bigmap-wrap]", "[data-settings-sheet]", "[data-menu-sheet]"]) if (!$(s).hidden) show($(s), false); },
+  closeAll() { ui.closeCameraMenu?.(); for (const s of ["[data-bigmap-wrap]", "[data-settings-sheet]", "[data-menu-sheet]"]) if (!$(s).hidden) show($(s), false); },
   action(a) {
     if (a === "start") { world.portfolio.close(); if (world.state === "intro") begin(); else world.resumeRide(); }
     if (a === "map") { world.portfolio.close(); ui.openMap(); }
@@ -242,6 +242,63 @@ async function init() {
   if (world.destinations.some(d => d.id === hash)) world.travel(hash, { open: true });
 }
 
+/* ---------------- camera menu: pick a camera; drag the scene to look around in any of them ---------------- */
+function initCameraMenu() {
+  const btn = $("[data-camera]"), menu = $("[data-cam-menu]"), list = $("[data-cam-list]"), sel = $("[data-set=camera]");
+  if (!btn || !menu || !list) return;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  list.setAttribute("role", "group");
+  const named = c => (/^[A-Z]{3}$/.test(c.short || "") ? `${c.label} (${c.short})` : c.label); // "Third person (TPP)"
+  list.innerHTML = CAMERA_CHOICES.map(c => `<button class="cam-menu__item" type="button" role="menuitemradio" aria-checked="false" data-cam-choice="${c.id}"><i data-lucide="${c.icon}" aria-hidden="true"></i><span><b>${esc(named(c))}</b><small>${esc(perf.isTouch ? c.hint.replace("scroll to zoom", "pinch to zoom") : c.hint)}</small></span><i class="cam-menu__check" data-lucide="check" aria-hidden="true"></i></button>`).join("");
+  if (perf.isTouch) {
+    $("[data-cam-hint]").textContent = "Drag the scene to look around in any camera · pinch to zoom · double-tap to reset";
+    menu.querySelector("[data-cam-reset] kbd")?.remove(); menu.querySelector(".cam-menu__title span")?.remove(); // no keyboard shortcuts on touch
+  }
+  const items = () => $$('[role^="menuitem"]', menu);
+  const sync = choice => {
+    const c = CAMERA_CHOICES.find(x => x.id === choice) || CAMERA_CHOICES[0];
+    $("[data-cam-label]").textContent = c.short || c.label;
+    btn.setAttribute("aria-label", `Camera: ${c.label}. Change camera (C)`);
+    btn.dataset.choice = c.id;
+    $$("[data-cam-choice]", menu).forEach(b => b.setAttribute("aria-checked", String(b.dataset.camChoice === c.id)));
+    if (sel) sel.value = c.id;
+  };
+  const open = (focusItem = false) => {
+    ui.closeAll(); menu.hidden = false; btn.setAttribute("aria-expanded", "true"); btn.closest(".topbar")?.classList.add("has-menu");
+    requestAnimationFrame(() => menu.classList.add("is-open"));
+    if (focusItem) (menu.querySelector('[aria-checked="true"]') || items()[0])?.focus();
+  };
+  const close = (refocus = false) => {
+    if (menu.hidden) return;
+    menu.classList.remove("is-open"); menu.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.closest(".topbar")?.classList.remove("has-menu");
+    if (refocus) btn.focus();
+  };
+  ui.closeCameraMenu = close;
+  btn.addEventListener("click", () => (menu.hidden ? open(false) : close()));
+  btn.addEventListener("keydown", e => {
+    if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); e.stopPropagation(); open(true); }
+  });
+  menu.addEventListener("click", e => {
+    const it = e.target.closest("[data-cam-choice], [data-cam-reset]"); if (!it) return;
+    if (it.dataset.camChoice) ui.toast(`Camera · ${cameraLabel(world.chooseCamera(it.dataset.camChoice))}`);
+    else ui.toast(world.cam.resetView() ? "View reset" : "Already at the camera's own angle");
+    close(true);
+  });
+  // keyboard inside the menu: arrows / Home / End move, Escape or Tab closes; keys never reach the ride while it's open
+  menu.addEventListener("keydown", e => {
+    const list = items(), i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); list[e.key === "Home" ? 0 : list.length - 1]?.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); close(true); }
+    else if (e.key === "Tab") close();
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); document.activeElement?.click(); }
+    e.stopPropagation();
+  });
+  document.addEventListener("pointerdown", e => { if (!menu.hidden && !e.target.closest("[data-cam]")) close(); }, true);
+  world.cam.onChange = sync;
+  sync(world.cam.choice);
+}
+
 function bindUI() {
   $("[data-start]").addEventListener("click", begin);
   $("[data-explore-map]").addEventListener("click", () => ui.openMap());
@@ -256,7 +313,7 @@ function bindUI() {
   $("[data-sound-intro]").innerHTML = `<i data-lucide="volume-x" aria-hidden="true"></i>Enable sound`;
   soundBtns.forEach(b => b.addEventListener("click", () => setSound(!world.audio.enabled)));
   $("[data-mode-toggle]").addEventListener("click", () => { if (world.state === "intro") begin(); world.setMode(world.bike.mode === "guided" ? "manual" : "guided"); });
-  $("[data-camera]").addEventListener("click", () => ui.toast(`Camera · ${cameraLabel(world.cam.cycle())}`));
+  initCameraMenu();
   $("[data-map]").addEventListener("click", ui.toggleMap);
   $("[data-minimap]").addEventListener("click", ui.openMap);
   $("[data-minimap]").addEventListener("keydown", e => (e.key === "Enter" || e.key === " ") && ui.openMap());
@@ -295,7 +352,7 @@ function bindUI() {
   $("[data-set=time]").addEventListener("change", e => (world.settings.time = e.target.value));
   $("[data-set=weather]").addEventListener("change", e => { world.settings.weather = e.target.value; world.weather.setOverride(e.target.value); });
   $("[data-set=season]").addEventListener("change", e => world.setSeason(e.target.value));
-  $("[data-set=camera]").addEventListener("change", e => { world.cam.setMode(e.target.value); ui.toast(`Camera · ${cameraLabel(e.target.value)}`); });
+  $("[data-set=camera]").addEventListener("change", e => ui.toast(`Camera · ${cameraLabel(world.chooseCamera(e.target.value))}`));
   $("[data-set=volume]").addEventListener("input", e => world.audio.setVolume(+e.target.value));
   $("[data-set=fps]").addEventListener("change", e => ($("[data-hud-fps]").hidden = !e.target.checked));
   // close sheets with Escape / outside click

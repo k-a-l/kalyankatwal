@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { clamp, damp, lerp, smoothstep } from "./utils/math.js";
 
 const Y = new THREE.Vector3(0, 1, 0);
+// first-person view: parts of the rider drawn with this are invisible to the camera but still cast their shadow
+const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 /* ---------- procedural adventure motorcycle + rider ---------- */
 function tube(points, r, mat, seg = 24) {
@@ -90,6 +92,7 @@ export function buildMotorcycle() {
     leather: new THREE.MeshStandardMaterial({ color: 0x3a2a20, metalness: 0, roughness: 0.7 }),
     disc: new THREE.MeshStandardMaterial({ color: 0xbcc0c6, metalness: 0.95, roughness: 0.25 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xaac4dd, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.35 }),
+    mirror: new THREE.MeshStandardMaterial({ color: 0x5b6875, metalness: 0.5, roughness: 0.22 }),
     head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1d6, emissiveIntensity: 0.4 }),
     tail: new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2a1a, emissiveIntensity: 0.6 }),
     amber: new THREE.MeshStandardMaterial({ color: 0x4a2a00, emissive: 0xff9a1a, emissiveIntensity: 0.2 }),
@@ -134,6 +137,7 @@ export function buildMotorcycle() {
     steer.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 10), mats.rubber, [x, 0.19, 0.155], [0, 0, Math.PI / 2]));
     steer.add(tube([[x * 0.75, 0.2, 0.1], [x * 0.85, 0.36, 0.08], [x * 0.95, 0.42, 0.06]], 0.006, mats.dark, 8));
     steer.add(mesh(new THREE.CircleGeometry(0.045, 16), mats.chrome, [x * 0.95, 0.44, 0.06], [0, Math.PI, 0]));
+    steer.add(mesh(new THREE.CircleGeometry(0.038, 16), mats.mirror, [x * 0.95, 0.44, 0.064])); // mirror glass, facing the rider
     steer.add(mesh(new THREE.BoxGeometry(0.03, 0.02, 0.05), mats.amber, [x * 0.45, -0.02, -0.1]));
   }
   // frame
@@ -368,6 +372,17 @@ export class MotorcycleController {
       mid.addVectors(a, b).multiplyScalar(0.5); mid.x += arm.x * 0.08; mid.y -= 0.06; mid.z += 0.06; // elbow
       const place = (m, p, q) => { m.position.addVectors(p, q).multiplyScalar(0.5); tmp.subVectors(q, p); m.scale.y = tmp.length() / 0.34; m.quaternion.setFromUnitVectors(Y, tmp.normalize()); };
       place(arm.upper, a, mid); place(arm.fore, mid, b); arm.hand.position.copy(b);
+    }
+  }
+
+  /** First-person camera: hide the rider's helmet, torso and upper arms from the lens (hands stay on the bars). */
+  setFirstPerson(on) {
+    on = !!on; if (this._fpp === on || !this.parts?.torsoPivot) return; this._fpp = on;
+    const P = this.parts;
+    if (!P.fppHidden) { P.fppHidden = []; P.torsoPivot.traverse(o => o.isMesh && P.fppHidden.push(o)); for (const a of P.arms) P.fppHidden.push(a.upper); }
+    for (const m of P.fppHidden) {
+      if (on) { m.userData.fppMat = m.material; m.material = GHOST; }
+      else if (m.userData.fppMat) { m.material = m.userData.fppMat; m.userData.fppMat = null; }
     }
   }
 

@@ -22,6 +22,34 @@
 body[data-mode="manual"] .tool--mode::before { background: var(--blue-2); }
 .tool--mode { display: inline-flex; align-items: center; }
 .tool--menu { display: none; }
+/* camera: a dropdown of cameras; drag the scene to look around in any of them */
+.topbar.has-menu { z-index: 45; } /* the open menu sits above the route card and the minimap */
+.cam { position: relative; display: flex; }
+.tool--cam { width: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px 0 13px; border-radius: 999px; }
+.tool--cam .tool__label { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.tool--cam .tool__chev { width: 14px; height: 14px; opacity: .65; transition: transform .3s var(--ease); }
+.tool--cam[aria-expanded="true"] { background: rgba(255,255,255,.14); border-color: var(--line-2); }
+.tool--cam[aria-expanded="true"] .tool__chev { transform: rotate(180deg); }
+.cam-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: 292px; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow: auto; overscroll-behavior: contain;
+  padding: 6px; border-radius: 20px; background: rgba(10, 12, 16, 0.86); border: 1px solid var(--line-2); backdrop-filter: blur(18px) saturate(1.15); -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: 0 26px 60px -18px rgba(0,0,0,.75); opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top right; transition: opacity .2s var(--ease), transform .25s var(--ease); }
+.cam-menu.is-open { opacity: 1; transform: none; }
+.cam-menu[hidden] { display: none; }
+.cam-menu__title { display: flex; justify-content: space-between; margin: 0; padding: 9px 12px 7px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.cam-menu__title span { font-size: 9.5px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; letter-spacing: .08em; }
+.cam-menu__item { width: 100%; display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 12px; padding: 9px 12px; border: 0; border-radius: 13px; background: none; color: var(--text); text-align: left; cursor: pointer; transition: background .2s; }
+.cam-menu__item svg { width: 18px; height: 18px; color: var(--soft); }
+.cam-menu__item b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; }
+.cam-menu__item small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); }
+.cam-menu__item:hover, .cam-menu__item:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+.cam-menu__item:focus-visible { box-shadow: inset 0 0 0 1px var(--line-2); }
+.cam-menu__item[aria-checked="true"] { background: rgba(244,196,95,.12); }
+.cam-menu__item[aria-checked="true"] svg:first-child { color: var(--gold); }
+.cam-menu__item .cam-menu__check { width: 16px; height: 16px; color: var(--gold); opacity: 0; }
+.cam-menu__item[aria-checked="true"] .cam-menu__check { opacity: 1; }
+.cam-menu__item kbd { font-family: var(--mono); font-size: 10px; color: var(--muted); padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; }
+.cam-menu__sep { height: 1px; margin: 5px 10px; background: var(--line); }
+.cam-menu__hint { margin: 0; padding: 7px 12px 9px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
 
 /* ----- portfolio panels: glass sheet on the right ----- */
 .panels { position: fixed; inset: 0; z-index: 50; pointer-events: none; }

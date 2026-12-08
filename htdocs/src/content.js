@@ -10,7 +10,7 @@ import * as C from "./config.js";
 const WORLD_DEFAULTS = {
   bikeStyle: "auto", bikePaint: "#1d3f6e", bikeTrim: "#d9dde3", dirtPaint: "#e8641c", riderAccent: "#3d7bff",
   season: "monsoon", weather: "auto", timeMode: "journey", fixedHour: 10, cruiseKmh: 75, dwell: 15,
-  animals: true, yeti: true, mist: true, sand: true, title3d: true, introTitle: "",
+  animals: true, yeti: true, mist: true, sand: true, title3d: true, introTitle: "", camera: "auto",
 };
 
 /** Everything that isn't portfolio content: theme, world behaviour, boards, messages, banner… */

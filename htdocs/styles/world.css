@@ -20,6 +20,15 @@ body:not(.is-running) .hud > :not(.topbar):not(.toast) { opacity: 0; pointer-eve
 /* destination title card */
 .titlecard { position: fixed; z-index: 30; left: var(--pad); bottom: calc(150px + var(--safe-b)); max-width: min(720px, 90vw); display: grid; gap: 10px; pointer-events: none; opacity: 0; transform: translateY(18px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
 .titlecard.is-on { opacity: 1; transform: none; pointer-events: auto; }
+/* hidden or display-only HUD layers must not swallow clicks, taps and drags meant for the 3D world
+   (".hud > *" in interface.css would otherwise switch them back on) */
+.hud > .titlecard:not(.is-on), .hud > .prompt:not(.is-on), .hud > .tooltip:not(.is-on), .hud > .telemetry, .hud > .touch { pointer-events: none; }
+.hud > .touch button { pointer-events: auto; }
+body.tilt-on .touch__steer button { pointer-events: none; }
+.hud > .titlecard { transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.hud > .prompt { transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.hud > .tooltip { transition: opacity .4s var(--ease), transform .5s var(--ease); }
+.hud > .toast { transition: opacity .35s, transform .35s var(--ease); }
 .titlecard__meta { display: flex; gap: 14px; color: var(--soft); text-shadow: 0 1px 10px rgba(0,0,0,.6); }
 .titlecard__meta span:first-child { color: var(--gold); }
 .titlecard__name { font-size: 14px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.55); }

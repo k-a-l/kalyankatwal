@@ -125,6 +125,7 @@ export class World {
     this.dust = new DustTrail(sm.scene, this.perf.preset);
     this.dustCol = new THREE.Color(); this.bike.setStyle(this.bikeStyleAt(this.bike.position.z));
     this.cam = new CameraController(sm.camera, this.bike, terrain, this.canvas);
+    this.cam.restore(SITE.world.camera); // the visitor's last camera on this device, else the site's default
     this.audio = new AudioManager();
 
     this.map = new MapManager({ terrain, road, destinations: this.destinations, onSelect: id => { this.ui.closeMap(); this.travel(id, { open: true }); } });
@@ -143,7 +144,8 @@ export class World {
     this.input = new InteractionManager({
       canvas: this.canvas, camera: sm.camera, bike: this.bike,
       handlers: {
-        camera: () => this.ui.toast(`Camera · ${cameraLabel(this.cam.cycle())}`),
+        camera: () => this.ui.toast(`Camera · ${cameraLabel(this.chooseCamera(this.cam.nextChoice()))}`),
+        resetView: () => { if (this.state === "running" && this.cam.resetView()) this.ui.toast("View reset"); },
         explore: () => this.explore(),
         map: () => this.ui.toggleMap(),
         toggleMode: () => this.setMode(this.bike.mode === "guided" ? "manual" : "guided"),
@@ -179,7 +181,7 @@ export class World {
   start() {
     this.state = "running";
     this.setMode("guided");
-    this.cam.setMode("chase"); this.cam.autoDirect(true); this.cam.blend = 0;
+    this.cam.locked = false; this.cam.restore(SITE.world.camera); this.cam.autoDirect(true); this.cam.blend = 0;
     // the ride begins AT the first stop: show its info straight away instead of rolling up to it
     const first = this.destinations[0];
     if (Math.abs(this.bike.s - first.s) > 2) { this.bike.teleport(first.s); this.update(0.016, true); this.cam.snap(); }
@@ -226,10 +228,19 @@ export class World {
   setMode(m) {
     this.bike.setMode(m);
     document.body.dataset.mode = m;
-    this.cam.autoDirect(m === "guided");
-    if (m === "guided") { this.cam.setMode(this.cam.userMode === "orbit" ? "chase" : this.cam.userMode); this.cam.autoDirect(true); this.nextStop(); }
-    else { this.cam.setCinematic(null); this.portfolio.hideTitle(); this.arrived = null; }
+    if (m === "guided") { this.cam.autoDirect(true); this.nextStop(); }
+    else { this.cam.setCinematic(null); this.cam.autoDirect(false); this.portfolio.hideTitle(); this.arrived = null; }
     this.ui.mode(m);
+  }
+
+  /** A camera picked from the menu, the settings or the C key. At a stop it takes over from the stop's shots until the next stop. */
+  chooseCamera(id) {
+    const c = this.cam.choose(id);
+    if (this.cam.cinematic && c !== "auto") {
+      this.cam.setCinematic(null); this.shotDismissed = true; this.phase = "free";
+      document.querySelector("[data-titlecard]")?.classList.remove("is-board");
+    }
+    return c;
   }
 
   nextStop() {
@@ -240,7 +251,7 @@ export class World {
   }
 
   arrive(d) {
-    d.engaged = false; this.arrived = d; this.dwell = this.dwellTime; this.phase = "board";
+    d.engaged = false; this.arrived = d; this.dwell = this.dwellTime; this.phase = "board"; this.shotDismissed = false;
     if (this._trackedStop !== d.id) { this._trackedStop = d.id; track("stop", d.id); }
     this.map.discover(d.id); this.portfolio.setActiveNav(d.id);
     this.showBoard(d);
@@ -404,7 +415,7 @@ export class World {
       if (this.arrived && this.portfolio.openId) this.arrived.engaged = true; // they read the details → wait for "Continue ride"
       if (this.arrived && !this.portfolio.openId) {
         if (!this.hold || this.arrived.engaged) this.dwell -= dt;
-        if (this.phase === "board" && this.dwell < Math.min(8, this.dwellTime * 0.55)) this.showLandmark(this.arrived);
+        if (this.phase === "board" && !this.shotDismissed && !this.cam.exploring && this.dwell < Math.min(8, this.dwellTime * 0.55)) this.showLandmark(this.arrived);
         if (this.dwell <= 0 && this.arrived.id !== "summit" && !this.arrived.engaged) this.depart();
       }
       if (this.input.boost > 6 && this.arrived && this.arrived.id !== "summit") this.depart();

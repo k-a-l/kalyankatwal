@@ -878,6 +878,7 @@ INSERT IGNORE INTO settings (skey, svalue, is_secret) VALUES
   ('world.sand', '1', 0),
   ('world.title_3d', '1', 0),
   ('world.intro_title', '', 0),
+  ('world.camera', 'auto', 0),
   ('boards.mode', 'mix', 0),
   ('boards.scale', '1', 0),
   ('boards.accent', '#f4c45f', 0),

@@ -217,6 +217,7 @@ final class Resources
                 ['name' => 'world.fixed_hour', 'type' => 'range', 'label' => 'Fixed hour', 'min' => 0, 'max' => 24, 'step' => 0.25, 'unit' => 'h', 'showIf' => ['world.time_mode', 'fixed']],
                 ['name' => 'world.cruise_kmh', 'type' => 'range', 'label' => 'Guided ride speed', 'min' => 30, 'max' => 140, 'step' => 5, 'unit' => 'km/h'],
                 ['name' => 'world.dwell_seconds', 'type' => 'range', 'label' => 'Auto-continue after', 'min' => 5, 'max' => 60, 'step' => 1, 'unit' => 's'],
+                ['name' => 'world.camera', 'type' => 'select', 'label' => 'Starting camera', 'options' => ['auto' => 'Auto — cinematic cuts on the guided ride', 'chase' => 'Third person', 'firstperson' => 'First person', 'aerial' => 'Aerial', 'orbit' => 'Free view', 'side' => 'Side', 'low' => 'Low angle'], 'help' => 'Visitors can switch cameras and drag to look around; their choice is remembered on their device.'],
                 $b('world.animals', 'Wildlife (rhinos, yaks, red pandas…)'), $b('world.yeti', 'Yeti at the summit'), $b('world.mist', 'Valley mist & low clouds'),
                 $b('world.sand', 'Blowing sand in the desert'), $b('world.title_3d', 'Intro title behind the mountains'),
                 $t('world.intro_title', 'Intro title text', ['help' => 'Empty = your name.']),

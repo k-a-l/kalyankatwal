@@ -86,7 +86,7 @@ final class Content
                 'season' => $S('world.season'), 'weather' => $S('world.weather'), 'timeMode' => $S('world.time_mode'), 'fixedHour' => (float) $S('world.fixed_hour'),
                 'cruiseKmh' => (float) $S('world.cruise_kmh'), 'dwell' => (float) $S('world.dwell_seconds'),
                 'animals' => $B('world.animals'), 'yeti' => $B('world.yeti'), 'mist' => $B('world.mist'), 'sand' => $B('world.sand'), 'title3d' => $B('world.title_3d'),
-                'introTitle' => $S('world.intro_title') ?: ($profile['name'] ?? ''),
+                'introTitle' => $S('world.intro_title') ?: ($profile['name'] ?? ''), 'camera' => $S('world.camera'),
             ],
             'classic' => [
                 'services' => array_map(static fn($r) => ['title' => $r['title'], 'desc' => $r['description'] ?? '', 'tags' => $stags[$r['id']] ?? [], 'art' => $r['art']], Db::all('SELECT * FROM classic_services WHERE visible = 1 ORDER BY sort, id')),

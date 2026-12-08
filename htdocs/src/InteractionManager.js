@@ -25,6 +25,7 @@ export class InteractionManager {
       if (k === "c") this.h.camera?.();
       else if (k === "e" || k === "enter" && document.activeElement === document.body) this.h.explore?.();
       else if (k === "m") this.h.map?.();
+      else if (k === "r") this.h.resetView?.();
       else if (k === "g") this.h.toggleMode?.();
       else if (k === "escape") this.h.escape?.();
       else if (/^[1-6]$/.test(k)) this.h.jump?.(+k - 1);
@@ -45,11 +46,7 @@ export class InteractionManager {
     hold("[data-touch=right]", () => (this.touch.steer = 1), () => this.touch.steer === 1 && (this.touch.steer = 0));
     hold("[data-touch=gas]", () => (this.touch.throttle = 1), () => (this.touch.throttle = 0));
     hold("[data-touch=brake]", () => (this.touch.brake = 1), () => (this.touch.brake = 0));
-    // swipe on the world to ride forward/back in guided mode
-    let sy = null;
-    this.canvas.addEventListener("touchstart", e => { sy = e.touches[0].clientY; }, { passive: true });
-    this.canvas.addEventListener("touchmove", e => { if (sy == null) return; const y = e.touches[0].clientY; this.boost = clamp(this.boost + (sy - y) * 0.12, -18, 26); sy = y; }, { passive: true });
-    this.canvas.addEventListener("touchend", () => (sy = null), { passive: true });
+    // dragging on the world turns the camera (free look, see CameraController); Next / Gas move the ride on
   }
 
   /** Tilt-to-steer with the phone's gyroscope (asks permission on iOS). */
@@ -78,7 +75,8 @@ export class InteractionManager {
   recenterTilt() { this.tilt.neutral = null; }
 
   bindWheel() {
-    this.canvas.addEventListener("wheel", e => { if (this.h.isOrbit?.()) return; this.boost = clamp(this.boost + e.deltaY * 0.02, -18, 26); }, { passive: true });
+    // scroll fast-forwards the ride; ctrl + scroll (and a trackpad pinch) zooms the camera instead, as does scrolling in free view
+    this.canvas.addEventListener("wheel", e => { if (e.ctrlKey || this.h.isOrbit?.()) return; this.boost = clamp(this.boost + e.deltaY * 0.02, -18, 26); }, { passive: true });
   }
 
   bindPointer() {
