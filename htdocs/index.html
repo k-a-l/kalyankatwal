@@ -3,10 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>html{background:#07080a}</style>
   <title>Kalyan Katwal — Beyond the Horizon</title>
   <meta name="description" content="An explorable 3D portfolio: ride a motorcycle through a Nepal-inspired world — villages, a suspension bridge, a mountain workshop and a summit above the clouds — to discover the work of software engineer Kalyan Katwal.">
   <meta name="author" content="Kalyan Katwal">
   <meta name="theme-color" content="#07080a">
+  <!-- installable app (Android, iPhone/iPad, desktop); use-credentials: InfinityFree only serves files to requests with its cookie -->
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <meta name="application-name" content="Kalyan Katwal">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kalyan Katwal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="canonical" href="https://kalyankatwal.com.np/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kalyankatwal.com.np/">
@@ -17,12 +25,12 @@
   <meta name="twitter:image" content="https://kalyankatwal.com.np/assets/brand/og-image.png">
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
-  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Kalyan Katwal","url":"https://kalyankatwal.com.np","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Kathmandu","addressCountry":"NP"},"sameAs":["https://github.com/k-a-l","https://www.linkedin.com/in/kalyan-katwal-a6272526a/"]}</script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700&display=swap" rel="stylesheet" crossorigin>
   <link rel="stylesheet" href="styles/main.css?v=__BUILD__">
   <link rel="stylesheet" href="styles/world.css?v=__BUILD__">
   <link rel="stylesheet" href="styles/interface.css?v=__BUILD__">
@@ -31,6 +39,8 @@
   <script>
     // No WebGL or no module support → the lightweight classic portfolio tells the same story.
     (function () { try { var c = document.createElement("canvas"); if (!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))) || !HTMLScriptElement.supports || !HTMLScriptElement.supports("importmap")) location.replace("classic/"); } catch (e) { location.replace("classic/"); } })();
+    // The 3D world couldn't be downloaded (offline before it was ever saved, or a blocked CDN) → the classic site.
+    addEventListener("error", function (e) { var t = e.target; if (t && t.tagName === "SCRIPT" && /\/src\/main\.js/.test(t.src)) location.replace("classic/" + (navigator.onLine ? "" : "?offline=1")); }, true);
   </script>
 </head>
 <body data-mode="guided">
@@ -59,7 +69,7 @@
       <button class="btn btn--ghost" data-explore-map><i data-lucide="map" aria-hidden="true"></i>Explore portfolio</button>
       <button class="btn btn--ghost btn--sound" data-sound-intro aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i>Sound on</button>
     </div>
-    <p class="intro__classic"><a href="classic/">Prefer a quick, lightweight page? <strong>Open the classic site →</strong></a></p>
+    <p class="intro__classic"><a href="classic/">Prefer a quick, lightweight page? <strong>Open the classic site →</strong></a><button type="button" class="intro__install" data-pwa-install><i data-lucide="download" aria-hidden="true"></i>Install the app</button></p>
     <p class="intro__hint mono"><span class="kbd">W A S D</span> ride · <span class="kbd">C</span> camera · drag to look around · <span class="kbd">M</span> map · <span class="kbd">N</span> next stop · <span class="kbd">1–6</span> destinations · scroll to fast-forward</p>
   </section>
 
@@ -159,6 +169,7 @@
       <li><button data-go="summit"><i>06</i>The Summit<small>Contact</small></button></li>
     </ol></nav>
     <a class="mono classic" href="classic/">Classic site (no 3D) →</a>
+    <button type="button" class="mono classic install" data-pwa-install>Install the app · works offline</button>
   </div>
 
   <!-- JOURNEY MAP -->
@@ -188,6 +199,7 @@
     <label>Volume<input type="range" min="0" max="1" step="0.05" value="0.7" data-set="volume"></label>
     <label class="check"><input type="checkbox" data-set="fps"> Show FPS</label>
     <p class="mono note">Quality: <span data-quality-current>auto</span> · vegetation density applies on reload.</p>
+    <button type="button" class="btn btn--ghost" data-pwa-install><i data-lucide="download" aria-hidden="true"></i>Install as an app</button>
     <button class="btn btn--ghost" data-close-settings>Done</button>
   </div>
 
@@ -215,8 +227,9 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer crossorigin></script>
   <script type="module" src="src/main.js?v=__BUILD__"></script>
+  <script type="module" src="src/pwa.js?v=__BUILD__"></script>
 </body>
 </html>

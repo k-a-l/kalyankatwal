@@ -28,13 +28,17 @@ jobs:
           test -f htdocs/index.html
           for f in $(find htdocs/src -name '*.js'); do cp "$f" /tmp/check.mjs; node --check /tmp/check.mjs || { echo "Syntax error in $f"; exit 1; }; done
           node --check htdocs/classic/script.js
+          node --check htdocs/sw.js
+          for m in htdocs/manifest.webmanifest htdocs/super-admin/manifest.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$m','utf8'))" || { echo "$m is not valid JSON"; exit 1; }; done
           cp htdocs/super-admin/assets/admin.js /tmp/check.mjs && node --check /tmp/check.mjs
           for f in $(find htdocs -name '*.php'); do php -l "$f" > /dev/null || { echo "PHP syntax error in $f"; exit 1; }; done
           echo "Site files OK"
 
       - name: Stamp asset versions (cache busting)
         run: |
-          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html htdocs/classic/index.html
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" htdocs/index.html htdocs/classic/index.html htdocs/sw.js
+          # the service worker's caches are named after the build: a new deploy replaces them
+          grep -q "const BUILD = \"${GITHUB_SHA::7}\"" htdocs/sw.js
           grep -o 'main.js?v=[a-z0-9]*' htdocs/index.html
 
       # InfinityFree's FTP server sometimes drops the connection ("Timeout (control socket)").

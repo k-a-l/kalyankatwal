@@ -369,3 +369,6 @@ code, .code { font-family: var(--mono); font-size: 12.5px; background: var(--bg2
   .page__head .actions { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* "Install admin app" appears only where the browser can install it (src/pwa.js sets the class) */
+html:not(.pwa-installable) [data-pwa-install] { display: none !important; }

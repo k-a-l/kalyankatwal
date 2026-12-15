@@ -164,6 +164,7 @@ function renderShell() {
       <a class="brand" href="#/"><img src="../assets/brand/logo-mark.svg" alt="" width="34" height="34"><span><strong>KK.</strong><small>Admin</small></span></a>
       <nav class="nav" aria-label="Admin">${navModel().map(g => `<div class="nav__group">${esc(g.group)}</div>` + g.items.map(i => `<a href="${i.href}" data-key="${esc(i.key)}">${ic(i.icon || "circle")}<span>${esc(i.label)}</span>${i.badge ? `<span class="badge" data-unread hidden>0</span>` : ""}</a>`).join("")).join("")}</nav>
       <div class="side__foot">
+        <button class="btn btn--quiet" type="button" data-pwa-install style="width:100%;justify-content:flex-start">${ic("download")} Install admin app</button>
         <a class="me" href="#/account"><span class="avatar">${esc(initials(u.name))}</span><span><b>${esc(u.name)}</b><small>${esc(S.data.roles[u.role] || u.role)}</small></span></a>
         <form method="post" action="logout.php"><input type="hidden" name="csrf" value="${esc(BOOT.csrf)}"><button class="btn btn--quiet" type="submit" style="width:100%;justify-content:flex-start">${ic("log-out")} Sign out</button></form>
       </div>
@@ -921,7 +922,8 @@ async function viewAnalytics(days = 30) {
     <div class="grid grid--stats" style="margin-bottom:16px">
       <div class="stat"><b>${fmtNum(t.views)}</b><span>${ic("eye")}page views</span></div><div class="stat"><b>${fmtNum(t.visitors)}</b><span>${ic("users")}visits</span></div>
       <div class="stat"><b>${fmtNum(t.projects)}</b><span>${ic("folder-open")}projects opened</span></div><div class="stat"><b>${fmtNum(t.chats + t.contacts)}</b><span>${ic("message-circle")}messages started</span></div>
-      <div class="stat"><b>${fmtNum(t.resume)}</b><span>${ic("file-down")}resume downloads</span></div></div>
+      <div class="stat"><b>${fmtNum(t.resume)}</b><span>${ic("file-down")}resume downloads</span></div>
+      <div class="stat"><b>${fmtNum(t.appInstalls || 0)}</b><span>${ic("download")}app installs</span></div><div class="stat"><b>${fmtNum(t.appOpens || 0)}</b><span>${ic("smartphone")}app opens</span></div></div>
     <div class="card"><div class="card__head"><h3>Daily</h3><div class="legend" style="margin-left:auto"><span style="--c:rgba(244,196,95,.75)">Page views</span><span style="--c:#8fb3ff">Visits</span></div></div>${chartSvg(a.daily, 240)}</div>
     <div class="grid grid--3" style="margin-top:16px">${list("Stops reached", a.stops, destName)}${list("Projects opened", a.projects)}${list("Billboards clicked", a.boards)}
       ${list("Where visitors come from", a.referrers)}${list("Countries", a.countries, c => `${flag(c)} ${c}`)}${list("Devices", a.devices, d => d[0].toUpperCase() + d.slice(1))}

@@ -3,10 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>html{background:#07080a}</style>
   <title>Kalyan Katwal — Software Engineer &amp; Creative Developer</title>
   <meta name="description" content="Kalyan Katwal is a software engineer from Nepal building scalable backend systems with Java and Spring Boot, full-stack products, and immersive interactive web experiences.">
   <meta name="author" content="Kalyan Katwal">
   <meta name="theme-color" content="#07080a">
+  <!-- installable app (Android, iPhone/iPad, desktop); use-credentials: InfinityFree only serves files to requests with its cookie -->
+  <link rel="manifest" href="../manifest.webmanifest" crossorigin="use-credentials">
+  <meta name="application-name" content="Kalyan Katwal">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kalyan Katwal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="canonical" href="https://kalyankatwal.com.np/classic/">
 
   <meta property="og:type" content="website">
@@ -23,15 +31,15 @@
 
   <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png">
-  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/apple-touch-icon.png">
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Person","name":"Kalyan Katwal","url":"https://kalyankatwal.com.np","jobTitle":"Software Engineer","address":{"@type":"PostalAddress","addressLocality":"Kathmandu","addressCountry":"NP"},"sameAs":["https://github.com/k-a-l","https://www.linkedin.com/in/kalyan-katwal-a6272526a/"],"knowsAbout":["Java","Spring Boot","PostgreSQL","AWS","REST APIs","Three.js"]}
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" crossorigin>
   <link rel="stylesheet" href="style.css?v=__BUILD__">
 
   <script type="importmap">
@@ -98,6 +106,7 @@
     </nav>
     <div class="menu__foot">
       <a href="../" class="menu__ride">Ride mode · 3D journey →</a>
+      <button type="button" class="menu__install" data-pwa-install>Install the app · works offline ↓</button>
       <span><span class="pulse"></span> Available for opportunities</span>
       <a data-cfg-href="email" href="mailto:kalyankatwal2@gmail.com" data-cfg="email">kalyankatwal2@gmail.com</a>
     </div>
@@ -314,6 +323,7 @@
       <span class="mono">© <span data-year></span> Kalyan Katwal</span>
       <span class="mono" data-cfg="location">Kathmandu, Nepal</span>
       <span class="mono"><span class="pulse"></span> <span data-cfg="availability">Available for opportunities</span></span>
+      <button type="button" class="footer__install mono" data-pwa-install><i data-lucide="download"></i>Install app</button>
       <a href="#home" class="footer__top magnetic mono" data-totop>Back to top <i data-lucide="arrow-up"></i></a>
     </div>
   </footer>
@@ -339,10 +349,11 @@
 
   <noscript><style>.loader{display:none}.reveal-lines .line>span,.fade-up{transform:none!important;opacity:1!important}</style></noscript>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer crossorigin></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer crossorigin></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer crossorigin></script>
   <script type="module" src="script.js?v=__BUILD__"></script>
+  <script type="module" src="../src/pwa.js?v=__BUILD__"></script>
 </body>
 </html>

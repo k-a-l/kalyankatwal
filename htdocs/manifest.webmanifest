@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "Kalyan Katwal — Software Engineer",
+  "short_name": "Kalyan Katwal",
+  "description": "Ride a motorcycle through a 3D Nepal to explore the work of software engineer Kalyan Katwal — or read the fast classic portfolio. Works offline once opened.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#07080a",
+  "theme_color": "#07080a",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/assets/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/brand/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Classic portfolio (no 3D)", "short_name": "Classic", "url": "/classic/", "icons": [{ "src": "/assets/pwa/shortcut-classic.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Projects", "short_name": "Projects", "url": "/#panel-ascent", "icons": [{ "src": "/assets/pwa/shortcut-projects.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Contact", "short_name": "Contact", "url": "/#panel-summit", "icons": [{ "src": "/assets/pwa/shortcut-contact.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/assets/pwa/screens/ride-wide-1.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "The 3D ride through Nepal" },
+    { "src": "/assets/pwa/screens/ride-wide-2.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Every stop tells part of the story" },
+    { "src": "/assets/pwa/screens/classic-wide.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "The classic portfolio" },
+    { "src": "/assets/pwa/screens/ride-narrow.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "The 3D ride on your phone" },
+    { "src": "/assets/pwa/screens/classic-narrow.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "The classic portfolio on your phone" }
+  ]
+}

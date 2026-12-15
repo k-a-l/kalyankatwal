@@ -62,7 +62,7 @@ export class PortfolioManager {
         ${SITE.chat?.contact ? `<div data-contact-form></div>` : ""}
         <ul class="socials">${socials}</ul>
         <p class="mono status"><span class="dot"></span>${esc(PROFILE.availability)} · ${esc(PROFILE.location)}</p>
-        <div class="actions"><button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride it again</button><a class="btn btn--ghost" href="classic/">${icon("layout")}Classic site</a></div>`,
+        <div class="actions"><button class="btn btn--ghost" data-action="restart">${icon("rotate-ccw")}Ride it again</button><a class="btn btn--ghost" href="classic/">${icon("layout")}Classic site</a><button type="button" class="btn btn--ghost" data-pwa-install>${icon("download")}Install app</button></div>`,
     };
     this.root.innerHTML = this.dest.map((d, i) => { const nx = this.dest[i + 1];
       return `<article class="panel" id="panel-${d.id}" data-panel="${d.id}" aria-labelledby="panel-title-${d.id}" tabindex="-1">

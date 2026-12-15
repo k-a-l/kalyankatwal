@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Cookie-free visitor statistics: a daily-rotating, salted hash identifies a visit; no IPs are stored. */
 final class Analytics
 {
-    private const TYPES = ['view', 'stop', 'panel', 'project', 'chat', 'contact', 'resume', 'outbound', 'board', 'skip', 'section'];
+    private const TYPES = ['view', 'stop', 'panel', 'project', 'chat', 'contact', 'resume', 'outbound', 'board', 'skip', 'section', 'app'];
 
     public static function track(array $in): void
     {
@@ -43,6 +43,7 @@ final class Analytics
         }
         $top = static fn(string $type, string $col = 'label', int $n = 8) => Db::all("SELECT $col AS name, COUNT(*) AS n FROM analytics_events WHERE type = ? AND day >= ? AND $col IS NOT NULL GROUP BY $col ORDER BY n DESC LIMIT $n", [$type, $from]);
         $count = static fn(string $type) => (int) Db::val('SELECT COUNT(*) FROM analytics_events WHERE type = ? AND day >= ?', [$type, $from]);
+        $app = static fn(string $label) => (int) Db::val("SELECT COUNT(*) FROM analytics_events WHERE type = 'app' AND label = ? AND day >= ?", [$label, $from]);
         return [
             'days' => $days,
             'daily' => array_map(static fn($d, $v) => ['day' => $d] + $v, array_keys($daily), array_values($daily)),
@@ -50,6 +51,7 @@ final class Analytics
                 'views' => array_sum(array_column($daily, 'views')),
                 'visitors' => array_sum(array_column($daily, 'visitors')),
                 'chats' => $count('chat'), 'contacts' => $count('contact'), 'resume' => $count('resume'), 'projects' => $count('project'),
+                'appInstalls' => $app('install'), 'appOpens' => $app('open'),
             ],
             'stops' => $top('stop'), 'projects' => $top('project'), 'outbound' => $top('outbound'), 'boards' => $top('board'),
             'countries' => $top('view', 'country', 10), 'devices' => $top('view', 'device', 4), 'referrers' => $top('view', 'referrer', 8), 'sites' => $top('view', 'site', 2),

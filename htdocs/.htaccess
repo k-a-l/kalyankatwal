@@ -14,7 +14,7 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_headers.c>
   # HTML, CSS, JS and the published content revalidate on every visit (cheap 304s).
-  <FilesMatch "\.(html?|css|js|mjs|json|php)$">
+  <FilesMatch "\.(html?|css|js|mjs|json|php|webmanifest)$">
     Header set Cache-Control "no-cache, must-revalidate"
     Header unset Expires
   </FilesMatch>
@@ -32,4 +32,5 @@ DirectoryIndex index.php index.html
   AddType text/plain .txt
   AddType image/avif .avif
   AddType model/gltf-binary .glb
+  AddType application/manifest+json .webmanifest
 </IfModule>

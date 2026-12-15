@@ -21,6 +21,13 @@ header('Content-Type: text/html; charset=utf-8');
   <meta name="theme-color" content="#0a0c10">
   <title>KK. Admin</title>
   <link rel="icon" href="../assets/brand/logo-mark.svg">
+  <!-- its own installable app ("KK Admin"); use-credentials: InfinityFree only serves files to requests with its cookie -->
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KK Admin">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/pwa/admin-apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,6 +36,7 @@ header('Content-Type: text/html; charset=utf-8');
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
   <script type="module" src="assets/admin.js?v=<?= $ver('admin.js') ?>"></script>
+  <script type="module" src="../src/pwa.js?v=<?= @filemtime(__DIR__ . '/../src/pwa.js') ?: 1 ?>" data-pwa="admin"></script>
 </head>
 <body>
   <div class="boot" data-boot>

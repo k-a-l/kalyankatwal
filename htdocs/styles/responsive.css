@@ -49,7 +49,7 @@
   .tooltip { top: auto; bottom: calc(140px + var(--safe-b)); right: var(--pad); left: var(--pad); width: auto; transform: translateY(20px); }
   .tooltip.is-on { transform: none; }
   .sheet { left: 8px; right: 8px; width: auto; }
-  .bigmap { padding: 8px; }
+  .bigmap { padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px)); }
   .bigmap__inner { padding: 16px; border-radius: 22px; gap: 12px; }
   .bigmap__canvas { height: 46vh; }
   .bigmap__list span { font-size: 16px; }
