@@ -16,12 +16,18 @@ const root = document.documentElement;
 const ua = navigator.userAgent;
 const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isMacSafari = !isIOS && /Macintosh/.test(ua) && /Version\/[\d.]+.*Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Firefox\//.test(ua);
-const isAndroidFirefox = /Android/.test(ua) && /Firefox\//.test(ua);
+const isAndroid = /Android/.test(ua);
+const isAndroidFirefox = isAndroid && /Firefox\//.test(ua);
+const isSamsung = /SamsungBrowser\//.test(ua);
+const isDesktopFirefox = !isAndroid && !isIOS && /Firefox\//.test(ua);
 const standalone = () => ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
 const secure = location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const manual = isIOS ? "ios" : isMacSafari ? "mac" : isAndroidFirefox ? "firefox" : null; // platforms without an install prompt
+// which instructions to show when the browser hasn't offered its own install prompt (yet)
+const platform = manual || (isDesktopFirefox ? "nofirefox" : isSamsung ? "samsung" : isAndroid ? "android" : "desktop");
 let deferred = null; // the browser's install prompt, kept for our buttons
+let installed = false; // this app is already on the device (Chrome tells us via getInstalledRelatedApps)
 
 /* ---------------- service worker ---------------- */
 // this page's build, stamped by the deploy like the worker's BUILD (read from the tag: a script served
@@ -63,13 +69,18 @@ function warm(reg) {
 }
 
 /* ---------------- install ---------------- */
+// "Install app" buttons are always on offer (except inside the installed app): the browser's own prompt
+// when it has one ready — Chrome only offers it after a little use of the site — otherwise the steps
+// for this browser.
 const setInstallable = on => root.classList.toggle("pwa-installable", !!on && !standalone());
 if (standalone()) root.classList.add("pwa-standalone");
-else if (manual) setInstallable(true);
+else setInstallable(secure);
+// already installed? (Chrome, Edge — needs "related_applications" in the manifest)
+if (!standalone() && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(apps => { installed = apps.some(a => a.platform === "webapp"); }).catch(() => {});
 
 // No preventDefault(): Chrome on Android can still show its own install bar; our buttons use the same prompt.
-addEventListener("beforeinstallprompt", e => { deferred = e; setInstallable(true); });
-addEventListener("appinstalled", () => { deferred = null; setInstallable(false); notice("Installed — open it from your home screen or app list."); });
+addEventListener("beforeinstallprompt", e => { deferred = e; installed = false; setInstallable(true); });
+addEventListener("appinstalled", () => { deferred = null; installed = true; notice(ADMIN ? "Installed — open KK Admin from your home screen or app list." : "Installed — open it from your home screen or app list."); });
 document.addEventListener("click", e => {
   const b = e.target.closest?.("[data-pwa-install]"); if (!b) return;
   e.preventDefault(); install();
@@ -81,12 +92,11 @@ async function install() {
     try {
       await ev.prompt();
       const { outcome } = await ev.userChoice;
-      if (outcome === "accepted") setInstallable(false);
-      else setInstallable(!!manual); // the browser offers its prompt again on a later visit
+      if (outcome === "accepted") installed = true;
       return;
     } catch { /* fall through to the instructions */ }
   }
-  help();
+  help(installed ? "installed" : platform);
 }
 
 const ICON = {
@@ -94,6 +104,7 @@ const ICON = {
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  lines: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11l3 3 3-3M8 21h8"/></svg>',
 };
 const ic = name => `<span class="kkpwa-ic" aria-hidden="true">${ICON[name]}</span>`;
@@ -113,16 +124,34 @@ const STEPS = {
     `Tap the menu ${ic("menu")} in the toolbar.`,
     `Choose <b>Install</b> (or <b>Add to Home screen</b>), then confirm.`,
   ] },
-  generic: { title: "Install the app", lead: ADMIN ? "Your browser can install the admin as its own app." : "Your browser can install this portfolio as an app that works offline.", steps: [
-    `Look for the install icon ${ic("install")} in the address bar, or open the browser menu ${ic("menu")}.`,
-    `Choose <b>Install app</b> or <b>Add to Home screen</b>.`,
-  ], note: "Works in Chrome, Edge, Samsung Internet and Safari." },
+  android: { title: "Install the app", lead: LEAD, steps: [
+    `Tap the menu ${ic("menu")} at the top right of Chrome.`,
+    `Choose <b>Install app</b> (or <b>Add to Home screen</b> › <b>Install</b>).`,
+    `The app icon appears on your home screen and in your app list.`,
+  ], note: "Edge and Opera work the same way: menu › Install app / Add to phone." },
+  samsung: { title: "Install the app", lead: LEAD, steps: [
+    `Tap the menu ${ic("lines")} at the bottom right.`,
+    `Choose <b>Add page to</b> › <b>Home screen</b> (or tap the install icon ${ic("install")} in the address bar).`,
+  ] },
+  desktop: { title: "Install the app", lead: ADMIN ? "Install the admin as its own app — it opens in its own window, like any program." : "Install the portfolio as an app — it opens in its own window and works offline.", steps: [
+    `Click the install icon ${ic("install")} at the right end of the address bar.`,
+    `No icon? Open the browser menu ${ic("menu")}: in Chrome, <b>Cast, save and share</b> › <b>Install page as app…</b>; in Edge, <b>Apps</b> › <b>Install this site as an app</b>.`,
+    `Click <b>Install</b>. You'll find it in your Start menu, Launchpad or app list.`,
+  ] },
+  nofirefox: { title: "Install the app", lead: ADMIN ? "Firefox on computers can't install websites as apps." : "Firefox on computers can't install websites as apps.", steps: [
+    `Open this page in <b>Chrome</b>, <b>Edge</b> or <b>Safari</b> (on a Mac).`,
+    `Use their <b>Install</b> option — or the “Install app” button here.`,
+  ], note: "On Android, Firefox can: menu › Install." },
+  installed: { title: "Already installed", lead: ADMIN ? "KK Admin is already on this device." : "The app is already on this device.", steps: [
+    `Open it from your home screen, Start menu, Launchpad or app list.`,
+    `In Chrome you can also use the <b>Open in app</b> icon ${ic("install")} in the address bar.`,
+  ] },
 };
 
 let sheet;
-function help() {
+function help(kind = platform) {
   css();
-  const s = STEPS[manual || "generic"];
+  const s = STEPS[kind] || STEPS.desktop;
   if (!sheet) {
     sheet = document.createElement("dialog");
     sheet.className = "kkpwa-sheet"; sheet.setAttribute("aria-labelledby", "kkpwa-title");

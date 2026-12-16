@@ -17,7 +17,7 @@ const WORLD_DEFAULTS = {
 export const SITE = {
   loaded: false, base: "", site: "ride",
   theme: null, world: { ...WORLD_DEFAULTS }, boards: null,
-  chat: { enabled: false, contact: false }, announcement: { enabled: false }, analytics: { enabled: false },
+  chat: { enabled: false, contact: false }, assistant: null, announcement: { enabled: false }, analytics: { enabled: false },
   classic: null, seo: null, keys: {}, publishedAt: null,
 };
 
@@ -100,6 +100,7 @@ function apply(c, site) {
   SITE.world = { ...WORLD_DEFAULTS, ...(c.world || {}) };
   SITE.boards = c.boards || null;
   SITE.chat = { enabled: false, contact: false, ...(c.chat || {}) };
+  SITE.assistant = c.assistant && typeof c.assistant === "object" ? c.assistant : null;
   SITE.announcement = c.announcement || { enabled: false };
   SITE.analytics = c.analytics || { enabled: false };
   SITE.classic = c.classic || null;

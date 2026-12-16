@@ -13,6 +13,7 @@
   "background_color": "#07080a",
   "theme_color": "#07080a",
   "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "https://kalyankatwal.com.np/manifest.webmanifest" }],
   "icons": [
     { "src": "/assets/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/assets/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -3,6 +3,7 @@ import { PerformanceManager } from "./PerformanceManager.js";
 import { cameraLabel, CAMERA_CHOICES } from "./CameraController.js";
 import { SITE, loadContent, mountAnnouncement, track, trackLinks } from "./content.js";
 import { mountMessageBox } from "./messagebox.js";
+import { mountAssistant, assistantOn } from "./assistant.js";
 import { PROFILE, DESTINATIONS } from "./config.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -234,7 +235,9 @@ async function init() {
   $("[data-quality-current]").textContent = `${perf.mode} (${perf.presetName})`;
   $("[data-set=quality]").value = perf.mode;
   bindUI(); icons(); initRouteDock();
-  msgBox = mountMessageBox({ trigger: $("[data-msgbox]"), placement: "top" });
+  // one button for the assistant ("Ask Saathi") and the message box ("Message Kalyan")
+  msgBox = mountMessageBox({ trigger: $("[data-msgbox]"), placement: "top", manual: assistantOn("ride") });
+  mountAssistant({ trigger: $("[data-msgbox]"), placement: "top", messages: msgBox, go: id => world.travel(id, { open: true }) });
   mountAnnouncement(() => msgBox?.open());
   trackLinks(document); track("view");
   // deep links: #panel-roots etc.

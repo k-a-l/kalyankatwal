@@ -13,6 +13,7 @@ $multipart = str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'multipa
 $in = $multipart ? $_POST : Http::input();
 if (!Auth::checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($in['csrf'] ?? null))) Http::fail('Your session expired — reload the page.', 419, ['reauth' => true]);
 $action = (string) ($in['action'] ?? '');
+try { Schema::ensure(); } catch (Throwable $e) { error_log('[schema] ' . $e->getMessage()); } // tables added after the first install (once)
 
 $need = static function (string $cap): void { if (!Auth::can($cap)) Http::fail('You don\'t have permission to do that.', 403); };
 $publish = static function (string $why) use ($user): array {
@@ -148,6 +149,21 @@ try {
             $r = Ai::test();
             $r['ok'] ? Http::ok($r) : Http::fail($r['error']);
 
+        case 'assistant.test':
+            $need('settings');
+            $r = Assistant::test();
+            $r['ok'] ? Http::ok($r) : Http::fail($r['error']);
+
+        case 'assistant.questions':
+            $need('analytics');
+            Http::ok(Assistant::questions($str('filter', 20)));
+
+        case 'assistant.questions.delete':
+            $need('analytics');
+            if (!empty($in['all'])) { Db::q('DELETE FROM assistant_questions'); Audit::log('assistant_clear', 'assistant'); }
+            else Db::q('DELETE FROM assistant_questions WHERE id = ?', [(int) ($in['id'] ?? 0)]);
+            Http::ok(Assistant::questions($str('filter', 20)));
+
         case 'publish':
             $need('publish');
             $r = Content::publish($user['id'], 'manual');
@@ -179,7 +195,8 @@ try {
             if (trim($value) !== '') { $row['key_value'] = Crypto::encrypt(trim($value)); $row['key_hint'] = '…' . mb_substr(trim($value), -4); }
             if ($id) Db::update('api_keys', $row, 'id = ?', [$id]); else { $row['created_by'] = $user['id']; $id = Db::insert('api_keys', $row); }
             Audit::log(empty($in['id']) ? 'key_create' : 'key_update', 'api_key', $id, $name);
-            Http::ok(['id' => $id, 'published' => $row['is_public'] ? $publish('keys') : null]);
+            $assistantKey = $name === (trim(Settings::get('assistant.ai_key_name')) ?: 'assistant-ai');
+            Http::ok(['id' => $id, 'published' => $row['is_public'] || $assistantKey ? $publish('keys') : null]);
 
         case 'keys.delete':
             $need('keys');

@@ -90,14 +90,16 @@ function css() {
 
 /**
  * The floating message box.
- * @param {{trigger?: HTMLElement, placement?: "fab"|"top"}} o  trigger = an existing button (the ride's top bar); otherwise a round button is added.
+ * @param {{trigger?: HTMLElement, placement?: "fab"|"top", manual?: boolean}} o  trigger = an existing button (the ride's top bar); otherwise a round button is added.
+ *   manual = the button is shared with the assistant (src/assistant.js decides which window it opens).
  */
-export function mountMessageBox({ trigger = null, placement = "fab" } = {}) {
+export function mountMessageBox({ trigger = null, placement = "fab", manual = false } = {}) {
   const cfg = SITE.chat;
   if (!SITE.loaded || !cfg?.enabled) { if (trigger) trigger.hidden = true; return null; }
   css();
   const btn = trigger || Object.assign(document.createElement("button"), { className: "kkm-fab", type: "button", innerHTML: SVG.msg });
-  btn.setAttribute("aria-label", cfg.title || "Send me a message"); btn.setAttribute("aria-expanded", "false"); btn.hidden = false;
+  if (!manual) btn.setAttribute("aria-label", cfg.title || "Send me a message");
+  btn.setAttribute("aria-expanded", "false"); btn.hidden = false;
   if (!btn.querySelector(".kkm-dot")) btn.insertAdjacentHTML("beforeend", '<span class="kkm-dot" aria-hidden="true"></span>');
   if (!trigger) document.body.appendChild(btn);
 
@@ -170,7 +172,7 @@ export function mountMessageBox({ trigger = null, placement = "fab" } = {}) {
     setTimeout(() => ta.focus(), 120);
   }
   function close() { panel.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); setTimeout(() => { if (!panel.classList.contains("is-open")) panel.hidden = true; }, 360); }
-  btn.addEventListener("click", () => (panel.classList.contains("is-open") ? close() : open()));
+  if (!manual) btn.addEventListener("click", () => (panel.classList.contains("is-open") ? close() : open()));
   $("[data-close]").addEventListener("click", close);
   $("[data-refresh]").addEventListener("click", load);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && panel.classList.contains("is-open")) close(); });
@@ -215,7 +217,7 @@ export function mountMessageBox({ trigger = null, placement = "fab" } = {}) {
     }).catch(() => {});
   }, 7000);
 
-  return { open, close, button: btn };
+  return { open, close, button: btn, panel, isOpen: () => panel.classList.contains("is-open") };
 }
 
 /** A contact form (summit panel, classic site). Creates a conversation the message box can show later. */

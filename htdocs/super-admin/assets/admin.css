@@ -372,3 +372,7 @@ code, .code { font-family: var(--mono); font-size: 12.5px; background: var(--bg2
 
 /* "Install admin app" appears only where the browser can install it (src/pwa.js sets the class) */
 html:not(.pwa-installable) [data-pwa-install] { display: none !important; }
+
+/* Assistant settings: numbered setup steps */
+.card ol.steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 7px; }
+.card ol.steps li::marker { color: var(--accent); font-weight: 700; }

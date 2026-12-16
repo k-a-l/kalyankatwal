@@ -154,6 +154,8 @@ function navModel() {
   out.push({ group: "The ride", items: [...byGroup("Journey").map(i => ({ ...i, cap: "content" })), set("boards"), set("world")] });
   out.push({ group: "Classic site", cap: "content", items: byGroup("Classic site") });
   out.push({ group: "Site", items: [set("appearance"), set("site"), set("chat"), { href: "#/media", label: "Media library", icon: "image", key: "media", cap: "media" }] });
+  out.push({ group: "Assistant", items: [{ ...set("assistant"), label: "Name & behaviour" }, ...byGroup("Assistant").map(i => ({ ...i, cap: "content" })),
+    { href: "#/assistant", label: "Visitor questions", icon: "message-circle-question", key: "assistant", cap: "analytics" }] });
   out.push({ group: "Admin", items: [set("mail"), set("security"), { href: "#/keys", label: "API keys", icon: "key-round", key: "keys", cap: "keys" }, { href: "#/users", label: "Users", icon: "users", key: "users", cap: "users" }, { href: "#/audit", label: "Activity log", icon: "scroll-text", key: "audit", cap: "audit" }] });
   return out.map(g => ({ ...g, items: g.items.filter(i => can(i.cap || g.cap || "content") || (!i.cap && !g.cap)) })).filter(g => (!g.cap || can(g.cap)) && g.items.length);
 }
@@ -176,6 +178,7 @@ function renderShell() {
         <div class="top__right">
           <span class="live" data-live><i></i><span>…</span></span>
           ${can("publish") ? `<button class="btn btn--ghost btn--sm" data-publish title="Rebuild the public content now">${ic("upload-cloud")}<span>Publish</span></button>` : ""}
+          <button class="btn btn--ghost btn--sm" type="button" data-pwa-install title="Install KK Admin as an app">${ic("download")}<span>Install app</span></button>
           <a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}" target="_blank" rel="noopener">${ic("external-link")}<span>View site</span></a>
         </div>
       </header>
@@ -208,6 +211,7 @@ const ROUTES = [
   [/^$/, () => viewDashboard()],
   [/^inbox(?:\/(\d+))?$/, m => viewInbox(m[1] ? +m[1] : null)],
   [/^analytics$/, () => viewAnalytics()],
+  [/^assistant$/, () => viewQuestions()],
   [/^r\/([a-z_]+)$/, m => viewList(m[1])],
   [/^r\/([a-z_]+)\/(new|[\w-]+)$/, m => viewForm(m[1], m[2] === "new" ? null : m[2])],
   [/^settings\/([a-z]+)$/, m => viewSettings(m[1])],
@@ -618,7 +622,9 @@ async function viewForm(res, id) {
   const def = S.data.resources[res];
   if (!def) throw new Error("Unknown section.");
   const isNew = id === null;
-  const rec = isNew ? {} : (await api("get", { resource: res, id })).record;
+  const pre = isNew && S.prefill?.res === res ? S.prefill.values : null;
+  S.prefill = null;
+  const rec = isNew ? { ...(pre || {}) } : (await api("get", { resource: res, id })).record;
   const defs = def.fields.map(f => (res === "billboards" && f.name === "board_type" ? { ...f, type: "boardtype" } : f));
   const name = isNew ? `New ${def.label.replace(/s$/, "").toLowerCase()}` : rec[def.title] || def.label;
   setTitle(def.single ? def.label : name, def.single ? "" : def.label);
@@ -735,6 +741,14 @@ async function viewSettings(group) {
   const extra = { mail: `<div class="card"><h3>Send a test email</h3><p class="muted">Save first, then send a test to make sure password resets and message notifications arrive.</p><div class="input-group" style="max-width:520px"><input type="email" data-test-to value="${esc(S.data.user.email)}"><button class="btn btn--ghost" data-test-mail>${ic("send")} Send test</button></div></div>`,
     chat: `<div class="card"><h3>AI assistant</h3><p class="muted">When it's on and you're not active in the admin, the assistant answers visitors instantly using only your portfolio content. Add the provider's key in <a href="#/keys">API keys</a> under the name set above (it stays encrypted on the server).</p><button class="btn btn--ghost" data-test-ai>${ic("sparkles")} Test the assistant</button><div data-ai-out style="margin-top:10px"></div></div>`,
     boards: `<div class="card"><div class="card__head"><h3>All board types with these colours</h3></div><div class="allboards" data-allboards></div></div><div class="card"><h3>Stop by stop</h3><p class="muted">With the style above, each stop gets this board (a board's own type wins when it isn't “Automatic”).</p><div data-stops-plan class="table-wrap"></div></div>`,
+    assistant: `<div class="card"><div class="card__head"><h3>${ic("sparkles")} Try it</h3><div class="actions"><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}classic/" target="_blank" rel="noopener">${ic("external-link")} Classic site</a><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}" target="_blank" rel="noopener">${ic("external-link")} 3D ride</a></div></div>
+        <p class="muted">The assistant answers from your published content: profile, experience, skills, projects, “Where I use AI” and the services on the classic site. To teach it anything else, add <a href="#/r/assistant_answers">Custom answers</a> — and see what people ask in <a href="#/assistant">Visitor questions</a>.</p></div>
+      <div class="card"><h3>${ic("cpu")} Free open-source AI (optional)</h3>
+        <ol class="steps"><li>Create a free account at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> → <b>API Keys</b> → <b>Create API key</b> (no card needed).</li>
+          <li>In <a href="#/keys">API keys</a>, add a key named <code>${esc(S.data.settings["assistant.ai_key_name"] || "assistant-ai")}</code> and paste it — it's stored encrypted and never leaves the server.</li>
+          <li>Above: switch on <b>Smarter answers</b>, keep <b>Groq</b>, save — then press <b>Test</b>.</li></ol>
+        <p class="muted">The default models are open-weight (OpenAI gpt-oss-120b, Qwen3.8 27B, gpt-oss-20b). Free plans have daily limits; when they run out — or for simple questions — the instant answers take over. OpenRouter, Cloudflare Workers AI, Hugging Face and your own Ollama server work too.</p>
+        <div class="actions" style="margin-top:6px"><button class="btn btn--ghost" data-test-assistant>${ic("sparkles")} Test the AI</button><span class="muted" data-ai-usage></span></div><div data-assistant-out style="margin-top:10px"></div></div>`,
     security: `<div class="card"><h3>Cloudflare Turnstile</h3><p class="muted">Free bot protection for sign-in and messages. In Cloudflare: Turnstile → Add widget → your domain → copy the site key and secret key here.</p></div>`,
   }[group] || "";
   $("#view").innerHTML = `<div class="page"><div class="page__head"><div><h2>${esc(g.label)}</h2>${g.help ? `<p>${esc(g.help)}</p>` : ""}</div></div>
@@ -760,6 +774,17 @@ async function viewSettings(group) {
     if (form.isDirty()) return toast("Save your changes first.", "err");
     try { const r = await api("mail.test", { to: $("[data-test-to]").value }); toast(`Test email sent to ${r.to}. Check the inbox (and spam).`); } catch (err) { fail(err); }
   }));
+  $("[data-test-assistant]")?.addEventListener("click", e => busy(e.currentTarget, async () => {
+    if (form.isDirty()) return toast("Save your changes first.", "err");
+    const out = $("[data-assistant-out]");
+    try { const r = await api("assistant.test"); out.innerHTML = `<div class="alert alert--ok">${ic("check-circle-2")}<div><b>${esc(r.model)} answered:</b><br>${esc(r.reply)}<br><small class="muted">Question: ${esc(r.question)}</small></div></div>`; }
+    catch (err) { out.innerHTML = `<div class="alert alert--err">${ic("alert-circle")}<div>${esc(err.message)}</div></div>`; }
+    icons();
+  }));
+  if (group === "assistant" && can("analytics")) api("assistant.questions", { filter: "none" }).then(q => {
+    const u = $("[data-ai-usage]"); if (!u) return;
+    u.textContent = q.ai.ready ? `AI answers today: ${fmtNum(q.ai.used)}${q.ai.cap ? ` of ${fmtNum(q.ai.cap)}` : ""}` : "AI is off — the instant answers are working.";
+  }).catch(() => {});
   $("[data-test-ai]")?.addEventListener("click", e => busy(e.currentTarget, async () => {
     if (form.isDirty()) return toast("Save your changes first.", "err");
     const out = $("[data-ai-out]");
@@ -933,6 +958,45 @@ async function viewAnalytics(days = 30) {
 }
 
 /* =========================================================
+   Assistant — what visitors ask
+   ========================================================= */
+async function viewQuestions(filter = "") {
+  setTitle("Visitor questions", "Assistant");
+  const BY = { builtin: ["Instant answer", "pill--ok"], ai: ["AI answer", "pill--blue"], none: ["Didn't know", "pill--warn"] };
+  let data = await api("assistant.questions", { filter });
+  const draw = () => {
+    const c = data.counts, rows = data.rows;
+    $("#view").innerHTML = `<div class="page"><div class="page__head"><div><h2>Visitor questions</h2><p>What people ask the assistant — anonymous: no names, IP addresses or cookies. Teach it an answer for anything it didn't know.</p></div>
+        <div class="actions"><a class="btn btn--ghost" href="#/settings/assistant">${ic("settings")} Settings</a><a class="btn btn--ghost" href="#/r/assistant_answers">${ic("message-square-text")} Custom answers</a></div></div>
+      ${data.logging ? "" : `<div class="alert alert--info" style="margin-bottom:16px">${ic("info")}<div>Saving questions is switched off in <a href="#/settings/assistant">Assistant settings</a>.</div></div>`}
+      <div class="grid grid--stats" style="margin-bottom:16px">
+        <div class="stat"><b>${fmtNum(c.today)}</b><span>${ic("message-circle-question")}today</span></div><div class="stat"><b>${fmtNum(c.week)}</b><span>${ic("calendar")}last 7 days</span></div>
+        <div class="stat"><b>${fmtNum(c.month)}</b><span>${ic("calendar-range")}last 30 days</span></div><div class="stat"><b>${fmtNum(c.unanswered)}</b><span>${ic("circle-help")}didn't know (30 days)</span></div>
+        <div class="stat"><b>${data.ai.ready ? `${fmtNum(data.ai.used)}${data.ai.cap ? ` / ${fmtNum(data.ai.cap)}` : ""}` : "off"}</b><span>${ic("sparkles")}AI answers today</span></div></div>
+      <div class="card"><div class="card__head"><div class="tabs">${[["", "All"], ["none", "Didn't know"], ["ai", "AI"], ["builtin", "Instant"]].map(([k, l]) => `<button data-filter="${k}" class="${k === filter ? "is-on" : ""}" style="white-space:nowrap">${l}</button>`).join("")}</div>
+        <div class="actions">${rows.length ? `<button class="btn btn--quiet btn--sm" data-clear>${ic("trash-2")} Clear all</button>` : ""}</div></div>
+        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Question</th><th>Answer</th><th>Site</th><th>When</th><th></th></tr></thead><tbody>${rows.map(r => `<tr data-id="${r.id}">
+          <td style="max-width:520px;white-space:normal">${esc(r.question)}</td><td><span class="pill ${BY[r.answered_by][1]}">${BY[r.answered_by][0]}</span></td>
+          <td class="muted">${r.site === "classic" ? "Classic" : "3D ride"}</td><td class="muted" title="${esc(fullTime(r.created_at))}">${esc(ago(r.created_at))}</td>
+          <td class="actions"><button class="btn btn--quiet btn--sm" data-teach title="Teach the assistant an answer">${ic("graduation-cap")} Teach</button><button class="btn btn--quiet btn--sm btn--icon" data-del aria-label="Delete">${ic("x")}</button></td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty">${ic("message-circle-question")}<p>${filter ? "Nothing here." : "No questions yet — they appear here as visitors use the assistant."}</p></div>`}</div></div>`;
+    icons();
+    $$("[data-filter]").forEach(b => b.addEventListener("click", () => viewQuestions(b.dataset.filter).catch(fail)));
+    $("[data-clear]")?.addEventListener("click", async () => {
+      if (!(await confirmBox("Clear all questions?", "Every saved visitor question is removed. This can't be undone."))) return;
+      try { data = await api("assistant.questions.delete", { all: 1, filter }); draw(); toast("Cleared."); } catch (e) { fail(e); }
+    });
+    $("#view table")?.addEventListener("click", async e => {
+      const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+      const row = data.rows.find(r => String(r.id) === tr.dataset.id); if (!row) return;
+      if (e.target.closest("[data-teach]")) { S.prefill = { res: "assistant_answers", values: { question: row.question.slice(0, 255), visible: 1 } }; location.hash = "#/r/assistant_answers/new"; }
+      if (e.target.closest("[data-del]")) { try { data = await api("assistant.questions.delete", { id: row.id, filter }); draw(); } catch (err) { fail(err); } }
+    });
+  };
+  draw();
+}
+
+/* =========================================================
    Media library
    ========================================================= */
 async function viewMedia() {
@@ -967,7 +1031,7 @@ async function viewKeys() {
   setTitle("API keys");
   $("#view").innerHTML = `<div class="page"><div class="page__head"><div><h2>API keys</h2><p>Keys are encrypted with your site's secret key before they're stored in MySQL. Private keys never leave the server; only keys marked <b>public</b> are published with the site (for browser keys such as a maps key).</p></div>
     <div class="actions"><button class="btn" data-add>${ic("plus")} Add a key</button></div></div><div class="card"><div class="table-wrap" data-table></div></div>
-    <div class="alert alert--info" style="margin-top:16px">${ic("info")}<div>The AI assistant uses the key named in <a href="#/settings/chat">Messages &amp; contact</a> (default <code>chat-ai</code>).</div></div></div>`;
+    <div class="alert alert--info" style="margin-top:16px">${ic("info")}<div>The portfolio assistant uses the key named in <a href="#/settings/assistant">Assistant</a> (default <code>assistant-ai</code>); the message box's away-replies use the one in <a href="#/settings/chat">Messages &amp; contact</a> (default <code>chat-ai</code>).</div></div></div>`;
   icons();
   let keys = [];
   const load = async () => {

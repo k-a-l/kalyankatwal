@@ -189,6 +189,19 @@ final class Resources
                 'title' => 'word', 'columns' => ['word', 'caption', 'visible'],
                 'fields' => [['name' => 'word', 'type' => 'text', 'label' => 'Word', 'required' => true, 'max' => 40], ['name' => 'caption', 'type' => 'text', 'label' => 'Caption', 'required' => true, 'max' => 200], $vis],
             ],
+            'assistant_answers' => [
+                'label' => 'Custom answers', 'group' => 'Assistant', 'icon' => 'message-square-text', 'table' => 'assistant_answers',
+                'title' => 'question', 'columns' => ['question', 'keywords', 'visible'],
+                'help' => 'Teach the assistant answers that aren\'t in your portfolio — rates, how you like to work, FAQs. A matching custom answer always wins over the automatic ones, and the AI uses them too.',
+                'fields' => [
+                    ['name' => 'question', 'type' => 'text', 'label' => 'Question', 'required' => true, 'max' => 255, 'help' => 'How a visitor might ask it, e.g. “Do you take freelance projects?”'],
+                    ['name' => 'keywords', 'type' => 'text', 'label' => 'Also matches', 'max' => 500, 'help' => 'Other words or phrases, comma-separated — e.g. freelance, contract, side project.'],
+                    ['name' => 'answer', 'type' => 'textarea', 'label' => 'Answer', 'required' => true, 'max' => 1500, 'rows' => 5, 'help' => 'Plain text. **bold**, lines starting with “- ” and links work.'],
+                    ['name' => 'link_label', 'type' => 'text', 'label' => 'Button (optional)', 'max' => 80, 'help' => 'e.g. Send me a message'],
+                    ['name' => 'link_url', 'type' => 'text', 'label' => 'Button goes to', 'max' => 255, 'help' => 'https://…, mailto:…, message (opens the message tab), resume, or a stop: origin, roots, crossing, workshop, ascent, summit.'],
+                    $vis,
+                ],
+            ],
         ];
     }
 
@@ -242,6 +255,27 @@ final class Resources
                 ['name' => 'chat.ai_base_url', 'type' => 'url', 'label' => 'API base URL', 'showIf' => ['chat.ai_provider', 'openai_compatible']],
                 $t('chat.ai_key_name', 'API key name (from API keys)', ['showIf' => ['chat.ai_enabled', '1']]),
                 ['name' => 'chat.ai_instructions', 'type' => 'textarea', 'label' => 'Assistant instructions', 'max' => 2000, 'rows' => 4, 'showIf' => ['chat.ai_enabled', '1']],
+            ]],
+            'assistant' => ['label' => 'Assistant', 'icon' => 'bot', 'cap' => 'settings', 'help' => 'A small open-source assistant that answers visitors\' questions about you — instantly, from your published content, even offline. Rename it, change what it says, and optionally let an open-source AI model handle the open-ended questions.', 'fields' => [
+                $b('assistant.enabled', 'Show the assistant', ['section' => 'The assistant']),
+                ['name' => 'assistant.name', 'type' => 'text', 'label' => 'Name', 'max' => 40, 'help' => 'What visitors call it — e.g. Saathi, Yeti, Kaji.'],
+                ['name' => 'assistant.subtitle', 'type' => 'text', 'label' => 'Subtitle', 'max' => 80, 'help' => '{first} = your first name.'],
+                ['name' => 'assistant.avatar', 'type' => 'image', 'label' => 'Avatar', 'help' => 'Empty = the built-in assistant face. Your portrait works too.'],
+                ['name' => 'assistant.pronoun', 'type' => 'select', 'label' => 'It talks about you as', 'options' => ['he' => 'he / him', 'she' => 'she / her', 'they' => 'they / them']],
+                ['name' => 'assistant.greeting', 'type' => 'textarea', 'label' => 'Greeting', 'max' => 400, 'rows' => 2, 'help' => '{bot} = its name, {first} = your first name.'],
+                ['name' => 'assistant.suggestions', 'type' => 'lines', 'label' => 'Suggested questions', 'max' => 600, 'rows' => 5, 'help' => 'Tap-to-ask buttons under the greeting. One per line, up to 6.'],
+                ['name' => 'assistant.fallback', 'type' => 'textarea', 'label' => 'When it doesn\'t know', 'max' => 400, 'rows' => 2, 'help' => 'A “Message” button is added automatically.'],
+                $b('assistant.on_ride', 'Show on the 3D ride'), $b('assistant.on_classic', 'Show on the classic site'),
+                $b('assistant.nudge', 'Say hello to new visitors (at most once a week each)'),
+                $b('assistant.log', 'Save visitors\' questions — anonymously — so you can see what people ask and teach better answers'),
+                $b('assistant.ai_enabled', 'Smarter answers with an open-source AI model', ['section' => 'AI (optional)', 'help' => 'Without AI the assistant still answers from your content. With it, open-ended questions (“Would he fit a fintech backend role?”) get a written answer.']),
+                ['name' => 'assistant.ai_provider', 'type' => 'select', 'label' => 'Provider', 'options' => ['groq' => 'Groq — free plan, very fast (recommended)', 'openrouter' => 'OpenRouter — free open models', 'cloudflare' => 'Cloudflare Workers AI — free daily allowance', 'huggingface' => 'Hugging Face Inference Providers', 'ollama' => 'My own server — Ollama, llama.cpp, vLLM…', 'custom' => 'Another OpenAI-compatible API'], 'showIf' => ['assistant.ai_enabled', '1']],
+                $t('assistant.ai_model', 'Model(s)', ['showIf' => ['assistant.ai_enabled', '1'], 'help' => 'Empty = the recommended open models for the provider. Several, comma-separated: the next one takes over when one is busy or its free quota is used up.']),
+                ['name' => 'assistant.ai_base_url', 'type' => 'url', 'label' => 'API address', 'showIf' => ['assistant.ai_enabled', '1'], 'help' => 'Only needed for Cloudflare (https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1), your own server (https://…/v1) or another provider.'],
+                ['name' => 'assistant.ai_key_name', 'type' => 'text', 'label' => 'API key name (from API keys)', 'max' => 60, 'showIf' => ['assistant.ai_enabled', '1']],
+                ['name' => 'assistant.ai_mode', 'type' => 'select', 'label' => 'Use the AI for', 'options' => ['smart' => 'Open-ended questions — instant answers for the rest (saves free quota)', 'always' => 'Every question'], 'showIf' => ['assistant.ai_enabled', '1']],
+                ['name' => 'assistant.ai_daily_cap', 'type' => 'number', 'label' => 'AI answers per day (all visitors together)', 'min' => 0, 'max' => 100000, 'showIf' => ['assistant.ai_enabled', '1'], 'help' => '0 = no limit. After the limit the instant answers take over until the next day.'],
+                ['name' => 'assistant.instructions', 'type' => 'textarea', 'label' => 'Extra instructions for the AI', 'max' => 1500, 'rows' => 3, 'showIf' => ['assistant.ai_enabled', '1'], 'help' => 'Tone, things to mention or avoid. It still only uses facts from your portfolio.'],
             ]],
             'mail' => ['label' => 'Email (SMTP)', 'icon' => 'mail', 'cap' => 'mail', 'help' => 'InfinityFree can only send email through an outside SMTP server on port 587 with STARTTLS. Gmail: smtp.gmail.com · 587 · STARTTLS · a Google App Password. Brevo: smtp-relay.brevo.com · 587.', 'fields' => [
                 ['name' => 'mail.driver', 'type' => 'select', 'label' => 'Sending', 'options' => ['none' => 'Off', 'smtp' => 'SMTP', 'mail' => 'PHP mail() (not on InfinityFree)']],

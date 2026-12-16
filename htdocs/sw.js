@@ -22,10 +22,11 @@ const MEDIA = `${PRE}media-v1`;       // images, uploads, PDFs (capped)
 const OFFLINE = "/offline.html";
 
 const SHELL_URLS = ["/", "/classic/", OFFLINE, "/manifest.webmanifest",
-  "/assets/brand/favicon.svg", "/assets/brand/favicon-32.png", "/assets/brand/logo-mark.svg", "/assets/brand/apple-touch-icon.png",
+  "/assets/brand/favicon.svg", "/assets/pwa/favicon-32.png", "/assets/brand/logo-mark.svg", "/assets/pwa/apple-touch-icon.png",
   "/assets/pwa/icon-192.png", "/assets/pwa/icon-512.png"];
 // the classic site works offline straight after the first visit, whichever page it was
-const CODE_URLS = ["/classic/style.css", "/classic/script.js", "/src/config.js", "/src/content.js", "/src/messagebox.js", "/src/pwa.js"];
+const CODE_URLS = ["/classic/style.css", "/classic/script.js", "/src/config.js", "/src/content.js", "/src/messagebox.js", "/src/pwa.js",
+  "/src/assistant.js", "/src/assistant-brain.js", "/src/vendor/minisearch.js"]; // the assistant answers offline too
 const CDN_URLS = [
   "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js",

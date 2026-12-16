@@ -540,6 +540,35 @@ CREATE TABLE IF NOT EXISTS publish_log (
   CONSTRAINT fk_publish_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------------------------------------------------------------------
+--  10. Portfolio assistant (custom answers + anonymous question log)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS assistant_answers (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  question    VARCHAR(255) NOT NULL,
+  keywords    VARCHAR(500) NOT NULL DEFAULT '',
+  answer      TEXT NOT NULL,
+  link_label  VARCHAR(80) NULL,
+  link_url    VARCHAR(255) NULL,
+  sort        INT NOT NULL DEFAULT 0,
+  visible     TINYINT(1) NOT NULL DEFAULT 1,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_assistant_answers_sort (sort)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS assistant_questions (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  question     VARCHAR(500) NOT NULL,
+  answered_by  ENUM('builtin','ai','none') NOT NULL DEFAULT 'builtin',
+  site         ENUM('ride','classic') NOT NULL DEFAULT 'ride',
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_assistant_questions_created (created_at),
+  KEY ix_assistant_questions_by (answered_by, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =====================================================================

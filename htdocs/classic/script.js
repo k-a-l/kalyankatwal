@@ -1,6 +1,7 @@
 import * as WORLD from "../src/config.js"; // single source of truth shared with the 3D homepage
 import { SITE, loadContent, mountAnnouncement, track, trackLinks } from "../src/content.js";
 import { mountMessageBox, mountContactForm } from "../src/messagebox.js";
+import { mountAssistant, assistantOn } from "../src/assistant.js";
 
 // Content published from the admin (falls back to the built-in content below if unavailable)
 await loadContent("../", "classic");
@@ -1318,7 +1319,9 @@ async function boot() {
 
   $("[data-totop]")?.addEventListener("click", e => { e.preventDefault(); scrollToTarget("#home"); });
   // messages, contact form, banner and private visit statistics (all switchable in the admin)
-  const box = mountMessageBox({ placement: "fab" });
+  const box = mountMessageBox({ placement: "fab", manual: assistantOn("classic") });
+  const SECTIONS = { origin: "#home", roots: "#about", crossing: "#experience", workshop: "#stack", ascent: "#projects", summit: "#contact" };
+  mountAssistant({ placement: "fab", messages: box, go: id => scrollToTarget(SECTIONS[id] || "#home") });
   mountContactForm($("[data-contact-form]"));
   if (box && SITE.chat?.enabled) $$("[data-cfg-href=email].btn").forEach(b => b.addEventListener("click", e => { e.preventDefault(); box.open(); }));
   mountAnnouncement(() => box?.open());

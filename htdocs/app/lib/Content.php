@@ -100,6 +100,7 @@ final class Content
                 'contact' => $B('contact.enabled'), 'ai' => $B('chat.ai_enabled'),
                 'turnstile' => Turnstile::enabledFor('public') ? Turnstile::siteKey() : null,
             ],
+            'assistant' => Assistant::publicConfig(),
             'analytics' => ['enabled' => $B('analytics.enabled')],
             'keys' => (object) $publicKeys,
         ];
