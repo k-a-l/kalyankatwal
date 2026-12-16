@@ -40,6 +40,12 @@ jobs:
           # the service worker's caches are named after the build: a new deploy replaces them
           grep -q "const BUILD = \"${GITHUB_SHA::7}\"" htdocs/sw.js
           grep -o 'main.js?v=[a-z0-9]*' htdocs/index.html
+          # Every module import gets the same version too: Cloudflare tells browsers to keep .js files for 4 hours,
+          # and a page must never mix modules from two deploys (e.g. a new main.js with an old content.js).
+          JS="$(find htdocs/src -name '*.js') htdocs/classic/script.js htdocs/super-admin/assets/admin.js"
+          sed -i -E "s#((from|import)[[:space:]]*\(?[[:space:]]*[\"'])(\.{1,2}/[^\"'?]+\.js)([\"'])#\1\3?v=${GITHUB_SHA::7}\4#g" $JS
+          if grep -nE "(from|import)[[:space:]]*\(?[[:space:]]*[\"']\.{1,2}/[^\"'?]+\.js[\"']" $JS; then echo "Unversioned module imports left"; exit 1; fi
+          grep -c "?v=${GITHUB_SHA::7}" $JS | awk -F: '{n += $2} END {print n " module imports versioned"}'
 
       # InfinityFree's FTP server sometimes drops the connection ("Timeout (control socket)").
       # The upload is a diff against the last good sync, so retrying is safe: up to 3 attempts.

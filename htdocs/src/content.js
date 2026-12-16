@@ -21,6 +21,15 @@ export const SITE = {
   classic: null, seo: null, keys: {}, publishedAt: null,
 };
 
+/** The assistant's defaults (same as the admin's), for content published before the assistant existed. */
+const ASSISTANT_DEFAULTS = {
+  enabled: true, name: "Saathi", subtitle: "Your guide to {first}'s work", avatar: "", pronoun: "he",
+  greeting: "Namaste! I'm {bot}, {first}'s assistant. Ask me anything about {first}'s work, skills and projects — or how to get in touch.",
+  suggestions: ["Who is {first}?", "Show me the projects", "What's the tech stack?", "Available for work?", "How do I get in touch?"],
+  fallback: "I don't know that one — it isn't in {first}'s portfolio. Ask {first} directly and you'll get a real answer.",
+  ride: true, classic: true, nudge: true, log: true, ai: false, aiMode: "smart", answers: [],
+};
+
 const isHex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const str = (v, d = "") => (typeof v === "string" ? v : d);
 const arr = v => (Array.isArray(v) ? v : []);
@@ -100,7 +109,7 @@ function apply(c, site) {
   SITE.world = { ...WORLD_DEFAULTS, ...(c.world || {}) };
   SITE.boards = c.boards || null;
   SITE.chat = { enabled: false, contact: false, ...(c.chat || {}) };
-  SITE.assistant = c.assistant && typeof c.assistant === "object" ? c.assistant : null;
+  SITE.assistant = c.assistant && typeof c.assistant === "object" ? c.assistant : { ...ASSISTANT_DEFAULTS };
   SITE.announcement = c.announcement || { enabled: false };
   SITE.analytics = c.analytics || { enabled: false };
   SITE.classic = c.classic || null;
