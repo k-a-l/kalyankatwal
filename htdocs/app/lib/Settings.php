@@ -27,6 +27,7 @@ final class Settings
         'assistant.suggestions' => "Who is {first}?\nShow me the projects\nWhat's the tech stack?\nAvailable for work?\nHow do I get in touch?",
         'assistant.fallback' => 'I don\'t know that one — it isn\'t in {first}\'s portfolio. Ask {first} directly and you\'ll get a real answer.',
         'assistant.on_ride' => '1', 'assistant.on_classic' => '1', 'assistant.nudge' => '1', 'assistant.log' => '1',
+        'assistant.skin' => 'gold', 'assistant.position_ride' => 'bottom-right', 'assistant.position_classic' => 'bottom-right', 'assistant.hide_riding' => '1', 'assistant.button_label' => 'Ask {bot}',
         'assistant.ai_enabled' => '0', 'assistant.ai_provider' => 'groq', 'assistant.ai_model' => '', 'assistant.ai_base_url' => '', 'assistant.ai_key_name' => 'assistant-ai',
         'assistant.ai_mode' => 'smart', 'assistant.ai_daily_cap' => '300', 'assistant.instructions' => '',
         'mail.driver' => 'none', 'mail.host' => 'smtp.gmail.com', 'mail.port' => '587', 'mail.encryption' => 'tls', 'mail.username' => '', 'mail.password' => '',

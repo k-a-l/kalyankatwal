@@ -421,8 +421,8 @@ function makeForm(defs, values, ctx = {}) {
     const v = vals();
     for (const f of fields) {
       if (!f.def.showIf) continue;
-      const [k, want] = f.def.showIf, cur = v[k];
-      f.el.hidden = String(cur === true ? 1 : cur === false ? 0 : cur ?? "") !== String(want);
+      const [k, want] = f.def.showIf, cur = String(v[k] === true ? 1 : v[k] === false ? 0 : v[k] ?? ""), w = String(want);
+      f.el.hidden = w.startsWith("!") ? cur === w.slice(1) : cur !== w; // "!x" = shown for anything but x
     }
   };
   // slugs follow their source field until edited by hand
@@ -741,7 +741,10 @@ async function viewSettings(group) {
   const extra = { mail: `<div class="card"><h3>Send a test email</h3><p class="muted">Save first, then send a test to make sure password resets and message notifications arrive.</p><div class="input-group" style="max-width:520px"><input type="email" data-test-to value="${esc(S.data.user.email)}"><button class="btn btn--ghost" data-test-mail>${ic("send")} Send test</button></div></div>`,
     chat: `<div class="card"><h3>AI assistant</h3><p class="muted">When it's on and you're not active in the admin, the assistant answers visitors instantly using only your portfolio content. Add the provider's key in <a href="#/keys">API keys</a> under the name set above (it stays encrypted on the server).</p><button class="btn btn--ghost" data-test-ai>${ic("sparkles")} Test the assistant</button><div data-ai-out style="margin-top:10px"></div></div>`,
     boards: `<div class="card"><div class="card__head"><h3>All board types with these colours</h3></div><div class="allboards" data-allboards></div></div><div class="card"><h3>Stop by stop</h3><p class="muted">With the style above, each stop gets this board (a board's own type wins when it isn't “Automatic”).</p><div data-stops-plan class="table-wrap"></div></div>`,
-    assistant: `<div class="card"><div class="card__head"><h3>${ic("sparkles")} Try it</h3><div class="actions"><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}classic/" target="_blank" rel="noopener">${ic("external-link")} Classic site</a><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}" target="_blank" rel="noopener">${ic("external-link")} 3D ride</a></div></div>
+    assistant: `<div class="card"><div class="card__head"><h3>${ic("bot")} How it looks</h3></div>
+        <div class="face-preview" data-face-preview aria-label="Preview of the assistant's avatar and button"></div>
+        <p class="muted" style="margin-top:10px">The robot blinks now and then and looks around while it's thinking. On phones the button is round, without the text. Changes show here as you edit — save to put them live.</p></div>
+      <div class="card"><div class="card__head"><h3>${ic("sparkles")} Try it</h3><div class="actions"><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}classic/" target="_blank" rel="noopener">${ic("external-link")} Classic site</a><a class="btn btn--ghost btn--sm" href="${esc(BOOT.site)}" target="_blank" rel="noopener">${ic("external-link")} 3D ride</a></div></div>
         <p class="muted">The assistant answers from your published content: profile, experience, skills, projects, “Where I use AI” and the services on the classic site. To teach it anything else, add <a href="#/r/assistant_answers">Custom answers</a> — and see what people ask in <a href="#/assistant">Visitor questions</a>.</p></div>
       <div class="card"><h3>${ic("cpu")} Free open-source AI (optional)</h3>
         <ol class="steps"><li>Create a free account at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> → <b>API Keys</b> → <b>Create API key</b> (no card needed).</li>
@@ -756,7 +759,7 @@ async function viewSettings(group) {
       <div class="formbar"><button class="btn" data-save>${ic("save")} Save</button><span class="dirty-note">${ic("circle-dot")} Unsaved changes</span></div>${extra}</div></div></div>`;
   icons();
   const page = $("#view .page");
-  const form = makeForm(g.fields, S.data.settings, { onChange: v => group === "boards" && drawBoards(v) });
+  const form = makeForm(g.fields, S.data.settings, { onChange: v => { if (group === "boards") drawBoards(v); if (group === "assistant") drawFace(v); } });
   $("[data-form]").appendChild(form.el);
   const upd = guard(form, page);
   const save = () => busy($("[data-save]"), async () => {
@@ -792,6 +795,23 @@ async function viewSettings(group) {
     catch (err) { out.innerHTML = `<div class="alert alert--err">${ic("alert-circle")}<div>${esc(err.message)}</div></div>`; }
     icons();
   }));
+  // the assistant's avatar and floating button, as visitors will see them (src/assistant-face.js draws the robot)
+  let face = null;
+  async function drawFace(v = form.values()) {
+    const host = $("[data-face-preview]"); if (!host) return;
+    face ||= await import("../../src/assistant-face.js").catch(() => null);
+    if (!face) { host.innerHTML = `<p class="muted">Preview unavailable.</p>`; return; }
+    if (!document.getElementById("kka-face-css")) document.head.insertAdjacentHTML("beforeend", `<style id="kka-face-css">${face.FACE_CSS}</style>`);
+    const skin = face.SKINS[v["assistant.skin"]] ? v["assistant.skin"] : "gold", name = String(v["assistant.name"] || "").trim() || "Saathi";
+    const own = String(v["assistant.avatar"] || "").trim();
+    const pic = () => (own ? `<img class="kka-img" src="${esc(siteUrl(own))}" alt="">` : face.head(skin));
+    const text = String(v["assistant.button_label"] ?? "").replace(/\{bot\}/gi, name).trim().slice(0, 30);
+    host.style.setProperty("--ring", face.SKINS[skin].r);
+    host.innerHTML = `<span class="face-preview__big${own ? " is-photo" : ""}">${pic()}</span>
+      <div class="face-preview__btns"><span class="face-preview__fab">${`<span class="face-preview__ava">${pic()}</span>`}${text ? `<span class="face-preview__label">${esc(text)}</span>` : ""}</span>
+        <span class="face-preview__fab face-preview__fab--round" title="On phones"><span class="face-preview__ava">${pic()}</span></span></div>`;
+  }
+  if (group === "assistant") drawFace();
   let boards = null;
   async function drawBoards(v = form.values()) {
     const host = $("[data-allboards]"); if (!host) return;

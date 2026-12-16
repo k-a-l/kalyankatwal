@@ -28,6 +28,7 @@ const ASSISTANT_DEFAULTS = {
   suggestions: ["Who is {first}?", "Show me the projects", "What's the tech stack?", "Available for work?", "How do I get in touch?"],
   fallback: "I don't know that one — it isn't in {first}'s portfolio. Ask {first} directly and you'll get a real answer.",
   ride: true, classic: true, nudge: true, log: true, ai: false, aiMode: "smart", answers: [],
+  skin: "gold", ridePosition: "bottom-right", classicPosition: "bottom-right", hideRiding: true, fabLabel: "Ask {bot}",
 };
 
 const isHex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);

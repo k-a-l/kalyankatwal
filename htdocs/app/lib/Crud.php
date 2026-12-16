@@ -176,7 +176,8 @@ final class Crud
     {
         if (empty($f['showIf'])) return true;
         [$k, $v] = $f['showIf'];
-        return (string) ($in[$k] ?? '') === (string) $v;
+        $cur = (string) ($in[$k] ?? ''); $v = (string) $v;
+        return str_starts_with($v, '!') ? $cur !== substr($v, 1) : $cur === $v; // "!x" = anything but x
     }
 
     private static array $nullable = [];

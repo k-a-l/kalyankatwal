@@ -49,6 +49,10 @@ final class Assistant
             'suggestions' => array_slice($lines($S('assistant.suggestions')), 0, 6), 'fallback' => $S('assistant.fallback'),
             'ride' => Settings::bool('assistant.on_ride'), 'classic' => Settings::bool('assistant.on_classic'),
             'nudge' => Settings::bool('assistant.nudge'), 'log' => Settings::bool('assistant.log'),
+            'skin' => in_array($S('assistant.skin'), ['gold', 'silver', 'sky', 'mint', 'coral'], true) ? $S('assistant.skin') : 'gold',
+            'ridePosition' => in_array($S('assistant.position_ride'), ['bottom-right', 'bottom-left', 'top'], true) ? $S('assistant.position_ride') : 'bottom-right',
+            'classicPosition' => $S('assistant.position_classic') === 'bottom-left' ? 'bottom-left' : 'bottom-right',
+            'hideRiding' => Settings::bool('assistant.hide_riding'), 'fabLabel' => trim($S('assistant.button_label')),
             'ai' => self::aiReady(), 'aiMode' => $S('assistant.ai_mode') ?: 'smart', 'answers' => $answers,
         ];
     }

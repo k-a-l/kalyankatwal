@@ -376,3 +376,18 @@ html:not(.pwa-installable) [data-pwa-install] { display: none !important; }
 /* Assistant settings: numbered setup steps */
 .card ol.steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 7px; }
 .card ol.steps li::marker { color: var(--accent); font-weight: 700; }
+
+/* Assistant settings: avatar & button preview (the robot comes from src/assistant-face.js) */
+.face-preview { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 22px 24px; border-radius: 16px; background: radial-gradient(120% 140% at 15% 0%, #1b2338 0%, #0b0e15 55%, #07090d 100%); border: 1px solid rgba(255,255,255,.08); }
+.face-preview__big { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; flex: none; background: radial-gradient(130% 130% at 26% 16%, #222e4a 0%, #0e1320 56%, #080b12 100%); border: 1px solid var(--ring, rgba(244,196,95,.55)); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.face-preview__big .kka-head { width: 74px; height: 74px; }
+.face-preview__big.is-photo { overflow: hidden; } .face-preview__big .kka-img { width: 100%; height: 100%; }
+.face-preview__btns { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.face-preview__fab { display: inline-flex; align-items: center; height: 60px; min-width: 60px; border-radius: 999px; border: 1px solid var(--ring, rgba(244,196,95,.55)); background: radial-gradient(130% 130% at 26% 16%, #222e4a 0%, #0e1320 56%, #080b12 100%); color: #f3f4f6; font: 600 14.5px/1 "Inter Tight", system-ui, sans-serif; box-shadow: 0 16px 40px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.09); }
+.face-preview__ava { width: 58px; height: 58px; display: grid; place-items: center; flex: none; }
+.face-preview__ava .kka-head, .face-preview__ava .kka-img { width: 46px; height: 46px; }
+.face-preview__ava .kka-img { border-radius: 50%; object-fit: cover; }
+.face-preview__label { padding: 0 22px 0 1px; white-space: nowrap; }
+.face-preview__fab--round { height: 54px; min-width: 54px; }
+.face-preview__fab--round .face-preview__ava { width: 52px; height: 52px; } .face-preview__fab--round .kka-head, .face-preview__fab--round .kka-img { width: 41px; height: 41px; }
+.face-preview .kka-img { display: block; border-radius: 50%; object-fit: cover; }

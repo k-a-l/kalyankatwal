@@ -1321,7 +1321,7 @@ async function boot() {
   // messages, contact form, banner and private visit statistics (all switchable in the admin)
   const box = mountMessageBox({ placement: "fab", manual: assistantOn("classic") });
   const SECTIONS = { origin: "#home", roots: "#about", crossing: "#experience", workshop: "#stack", ascent: "#projects", summit: "#contact" };
-  mountAssistant({ placement: "fab", messages: box, go: id => scrollToTarget(SECTIONS[id] || "#home") });
+  mountAssistant({ placement: SITE.assistant?.classicPosition === "bottom-left" ? "bottom-left" : "bottom-right", messages: box, go: id => scrollToTarget(SECTIONS[id] || "#home") });
   mountContactForm($("[data-contact-form]"));
   if (box && SITE.chat?.enabled) $$("[data-cfg-href=email].btn").forEach(b => b.addEventListener("click", e => { e.preventDefault(); box.open(); }));
   mountAnnouncement(() => box?.open());

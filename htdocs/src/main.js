@@ -27,6 +27,9 @@ const ui = {
     $("[data-hud-time]").textContent = h.time;
     $("[data-hud-weather]").textContent = { clear: "clear", misty: "mist", cloudy: "cloudy", rain: "light rain", fog: "mountain fog" }[h.weather] || h.weather;
     const fps = $("[data-hud-fps]"); if (!fps.hidden) fps.querySelector("strong").textContent = Math.round(h.fps);
+    // body.is-riding while the bike moves: the assistant's floating button steps aside and is back at every stop
+    const moving = h.speed > 8 ? true : h.speed < 3 ? false : ui._moving;
+    if (moving !== ui._moving) { ui._moving = moving; document.body.classList.toggle("is-riding", moving); }
   },
   mode(m) {
     $("[data-mode-label]").textContent = m === "guided" ? "Guided" : "Free ride";
@@ -235,9 +238,16 @@ async function init() {
   $("[data-quality-current]").textContent = `${perf.mode} (${perf.presetName})`;
   $("[data-set=quality]").value = perf.mode;
   bindUI(); icons(); initRouteDock();
-  // one button for the assistant ("Ask Saathi") and the message box ("Message Kalyan")
-  msgBox = mountMessageBox({ trigger: $("[data-msgbox]"), placement: "top", manual: assistantOn("ride") });
-  mountAssistant({ trigger: $("[data-msgbox]"), placement: "top", messages: msgBox, go: id => world.travel(id, { open: true }) });
+  // one button for the assistant ("Ask Saathi") and the message box ("Message Kalyan"): on computers it floats
+  // in a bottom corner (or sits in the top bar — set in the admin); phones and tablets keep it in the top bar,
+  // because the riding controls fill the bottom of the screen there
+  const ask = assistantOn("ride"), want = SITE.assistant?.ridePosition;
+  const pos = ask && !perf.isTouch && want !== "top" ? (want === "bottom-left" ? "bottom-left" : "bottom-right") : "top";
+  const topBtn = $("[data-msgbox]");
+  msgBox = mountMessageBox({ trigger: pos === "top" ? topBtn : null, placement: pos === "top" ? "top" : "fab", manual: ask });
+  if (pos !== "top") topBtn.hidden = true;
+  // while it's open, a stop's "Continue ride" countdown waits
+  mountAssistant({ trigger: pos === "top" ? topBtn : null, placement: pos, messages: msgBox, go: id => world.travel(id, { open: true }), onToggle: open => (world.hold = open) });
   mountAnnouncement(() => msgBox?.open());
   trackLinks(document); track("view");
   // deep links: #panel-roots etc.
